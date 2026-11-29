@@ -245,6 +245,27 @@
       cursor: pointer;
     }
 
+    /* ===== 주머니 모드 (라디오 중 검은 화면) ===== */
+    #pocket {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #000;
+      color: #3a3a3a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      touch-action: manipulation;
+      user-select: none;
+      cursor: pointer;
+    }
+    #pocket p { margin: 6px 0; font-size: 15px; }
+    #pocket-hint { transition: opacity 1s; }
+    #pocket-hint.fade { opacity: 0; }
+
     /* ===== 홈 / 퀴즈 ===== */
     .home-stats { display: flex; gap: 12px; margin-bottom: 4px; }
     .stat { flex: 1; text-align: center; background: var(--bg); border-radius: 12px; padding: 14px 8px; }
@@ -452,7 +473,9 @@
           <h2>📻 라디오 모드</h2>
           <p class="sub" style="margin:0">외국어 → 한국어 → 외국어 순서로 계속 들려줍니다.</p>
           <button class="btn" type="button" id="radio-btn">▶ 라디오 시작</button>
+          <button class="btn secondary" type="button" id="pocket-btn">🌙 주머니 모드 (화면 어둡게)</button>
           <p class="radio-status" id="radio-status"></p>
+          <p class="sub" style="margin:4px 0 0">화면을 끄면 라디오가 멈출 수 있습니다. 주머니 모드는 화면을 켠 채 검게 만들어 배터리를 아낍니다.</p>
           <p class="field-label">재생 속도</p>
           <div class="chips" id="rate-chips"></div>
         </div>
@@ -579,6 +602,12 @@
   </main>
 
   <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 주머니 모드: 두 번 탭하면 닫힘 -->
+  <div id="pocket" hidden>
+    <p id="pocket-status"></p>
+    <p id="pocket-hint">📻 라디오 재생 중<br>두 번 탭하면 돌아갑니다</p>
+  </div>
 
   <!-- 하단 탭 4개 -->
   <nav class="tabs">
@@ -1630,13 +1659,19 @@
     // 순서: 외국어 → 2초 → 한국어 → 1초 → 외국어 다시 → 3초 → 다음 문장
     async function radioLoop(token) {
       const alive = () => radioOn && token === radioToken;
-      const status = msg => { if (alive()) $('radio-status').textContent = msg; };
+      const status = msg => {
+        if (!alive()) return;
+        $('radio-status').textContent = msg;
+        $('pocket-status').textContent = msg;
+        ensureKeepAlive(); // 음성 때문에 무음 소리가 멈췄으면 다시 튼다
+      };
       while (alive()) {
         const list = studyList();
         if (!list.length) { stopRadio(); return; }
         if (studyIndex >= list.length) studyIndex = 0;
         const s = list[studyIndex];
         renderCard();
+        updateMediaSession(s);
 
         status(`🔊 ${LANG_NAMES[s.lang]}`);
         await speakAsync(s.text, s.lang);
@@ -1670,6 +1705,7 @@
       radioOn = true;
       flipped = false;
       lockScreen();
+      startKeepAlive();
       restartRadio();
     }
     function restartRadio() {
@@ -1684,9 +1720,103 @@
       radioToken += 1;
       if (hasSpeech) speechSynthesis.cancel();
       unlockScreen();
+      stopKeepAlive();
+      hidePocket();
       renderCard();
     }
     $('radio-btn').addEventListener('click', () => (radioOn ? stopRadio() : startRadio()));
+
+    // --- 무음 소리 꼼수 (실험): 아주 작은 소리를 계속 틀어 두면 ---
+    // 안드로이드 Chrome이 앱을 "음악 재생 중"으로 보고 덜 멈추게 한다.
+    // 완전한 0은 '소리 없음'으로 판단될 수 있어 들리지 않을 만큼 작은 잡음을 쓴다.
+    let keepAliveAudio = null;
+    function makeQuietWavUrl() {
+      const rate = 8000, seconds = 2, n = rate * seconds;
+      const buf = new ArrayBuffer(44 + n * 2);
+      const v = new DataView(buf);
+      const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE');
+      str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      str(36, 'data'); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, (Math.random() * 4 - 2) | 0, true);
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+    function startKeepAlive() {
+      try {
+        if (!keepAliveAudio) {
+          keepAliveAudio = new Audio(makeQuietWavUrl());
+          keepAliveAudio.loop = true;
+        }
+        const p = keepAliveAudio.play();
+        if (p) p.catch(e => console.warn('무음 소리 재생 실패', e));
+      } catch (e) { console.warn(e); }
+      setupMediaSession();
+    }
+    function ensureKeepAlive() {
+      if (radioOn && keepAliveAudio && keepAliveAudio.paused) {
+        keepAliveAudio.play().catch(() => {});
+      }
+    }
+    function stopKeepAlive() {
+      if (keepAliveAudio) keepAliveAudio.pause();
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+    }
+
+    // --- 알림창·잠금 화면의 재생 컨트롤 ---
+    let mediaSessionReady = false;
+    function setupMediaSession() {
+      if (!('mediaSession' in navigator)) return;
+      navigator.mediaSession.playbackState = 'playing';
+      if (mediaSessionReady) return;
+      mediaSessionReady = true;
+      const on = (action, fn) => {
+        try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) { /* 지원 안 하는 버튼 */ }
+      };
+      on('play', () => { if (!radioOn) startRadio(); });
+      on('pause', () => stopRadio());
+      on('stop', () => stopRadio());
+      on('nexttrack', () => moveCard(1));
+      on('previoustrack', () => moveCard(-1));
+    }
+    function updateMediaSession(s) {
+      if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: s.ko,
+        artist: `bitelang 라디오 · ${LANG_NAMES[s.lang]}`,
+        album: s.text,
+        artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
+      });
+    }
+
+    // --- 주머니 모드 ---
+    let pocketHintTimer = null;
+    let lastPocketTap = 0;
+    function showPocket() {
+      if (!radioOn) startRadio();
+      if (!radioOn) return; // 문장이 없거나 음성 미지원
+      $('pocket').hidden = false;
+      $('pocket-hint').classList.remove('fade');
+      clearTimeout(pocketHintTimer);
+      pocketHintTimer = setTimeout(() => $('pocket-hint').classList.add('fade'), 3000);
+    }
+    function hidePocket() {
+      $('pocket').hidden = true;
+      clearTimeout(pocketHintTimer);
+    }
+    $('pocket-btn').addEventListener('click', showPocket);
+    $('pocket').addEventListener('click', () => {
+      const now = Date.now();
+      if (now - lastPocketTap < 400) {
+        hidePocket(); // 라디오는 계속 재생
+      } else {
+        // 한 번 탭하면 안내 문구를 잠깐 다시 보여 준다
+        $('pocket-hint').classList.remove('fade');
+        clearTimeout(pocketHintTimer);
+        pocketHintTimer = setTimeout(() => $('pocket-hint').classList.add('fade'), 2000);
+      }
+      lastPocketTap = now;
+    });
 
     // 라디오 중에는 화면이 저절로 꺼지지 않게 한다 (지원하는 브라우저만)
     let wakeLock = null;
