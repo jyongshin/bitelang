@@ -1663,7 +1663,6 @@
         if (!alive()) return;
         $('radio-status').textContent = msg;
         $('pocket-status').textContent = msg;
-        ensureKeepAlive(); // 음성 때문에 무음 소리가 멈췄으면 다시 튼다
       };
       while (alive()) {
         const list = studyList();
@@ -1671,7 +1670,6 @@
         if (studyIndex >= list.length) studyIndex = 0;
         const s = list[studyIndex];
         renderCard();
-        updateMediaSession(s);
 
         status(`🔊 ${LANG_NAMES[s.lang]}`);
         await speakAsync(s.text, s.lang);
@@ -1705,7 +1703,6 @@
       radioOn = true;
       flipped = false;
       lockScreen();
-      startKeepAlive();
       restartRadio();
     }
     function restartRadio() {
@@ -1720,74 +1717,10 @@
       radioToken += 1;
       if (hasSpeech) speechSynthesis.cancel();
       unlockScreen();
-      stopKeepAlive();
       hidePocket();
       renderCard();
     }
     $('radio-btn').addEventListener('click', () => (radioOn ? stopRadio() : startRadio()));
-
-    // --- 무음 소리 꼼수 (실험): 아주 작은 소리를 계속 틀어 두면 ---
-    // 안드로이드 Chrome이 앱을 "음악 재생 중"으로 보고 덜 멈추게 한다.
-    // 완전한 0은 '소리 없음'으로 판단될 수 있어 들리지 않을 만큼 작은 잡음을 쓴다.
-    let keepAliveAudio = null;
-    function makeQuietWavUrl() {
-      const rate = 8000, seconds = 2, n = rate * seconds;
-      const buf = new ArrayBuffer(44 + n * 2);
-      const v = new DataView(buf);
-      const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-      str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE');
-      str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-      str(36, 'data'); v.setUint32(40, n * 2, true);
-      for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, (Math.random() * 4 - 2) | 0, true);
-      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
-    }
-    function startKeepAlive() {
-      try {
-        if (!keepAliveAudio) {
-          keepAliveAudio = new Audio(makeQuietWavUrl());
-          keepAliveAudio.loop = true;
-        }
-        const p = keepAliveAudio.play();
-        if (p) p.catch(e => console.warn('무음 소리 재생 실패', e));
-      } catch (e) { console.warn(e); }
-      setupMediaSession();
-    }
-    function ensureKeepAlive() {
-      if (radioOn && keepAliveAudio && keepAliveAudio.paused) {
-        keepAliveAudio.play().catch(() => {});
-      }
-    }
-    function stopKeepAlive() {
-      if (keepAliveAudio) keepAliveAudio.pause();
-      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
-    }
-
-    // --- 알림창·잠금 화면의 재생 컨트롤 ---
-    let mediaSessionReady = false;
-    function setupMediaSession() {
-      if (!('mediaSession' in navigator)) return;
-      navigator.mediaSession.playbackState = 'playing';
-      if (mediaSessionReady) return;
-      mediaSessionReady = true;
-      const on = (action, fn) => {
-        try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) { /* 지원 안 하는 버튼 */ }
-      };
-      on('play', () => { if (!radioOn) startRadio(); });
-      on('pause', () => stopRadio());
-      on('stop', () => stopRadio());
-      on('nexttrack', () => moveCard(1));
-      on('previoustrack', () => moveCard(-1));
-    }
-    function updateMediaSession(s) {
-      if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: s.ko,
-        artist: `bitelang 라디오 · ${LANG_NAMES[s.lang]}`,
-        album: s.text,
-        artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
-      });
-    }
 
     // --- 주머니 모드 ---
     let pocketHintTimer = null;
