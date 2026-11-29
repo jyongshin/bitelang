@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#2563eb">
-  <meta name="description" content="AI가 만든 비즈니스·면접 외국어 문장을 카드와 음성, 퀴즈로 익히는 앱">
+  <meta name="description" content="레벨 테스트와 4주 플랜으로 비즈니스·면접 영어를 하루 5문장씩 익히는 앱">
   <!-- 홈 화면 앱(PWA) -->
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icon-192.png">
@@ -65,6 +65,8 @@
       margin: 0 auto;
       padding: 16px 16px calc(var(--tab-h) + 24px + env(safe-area-inset-bottom));
     }
+    body.onboarding main { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+    body.onboarding nav.tabs { display: none; }
     .screen { display: none; }
     .screen.active { display: block; }
     h1 { font-size: 24px; margin: 8px 0 16px; }
@@ -94,11 +96,8 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .btn.secondary {
-      background: var(--primary-soft);
-      color: var(--primary);
-    }
-    .btn:active, .btn-small:active { opacity: 0.8; }
+    .btn.secondary { background: var(--primary-soft); color: var(--primary); }
+    .btn:active, .btn-small:active, .choice-btn:active, .day-row:active { opacity: 0.8; }
     .btn:disabled { opacity: 0.5; cursor: default; }
     .btn-small {
       min-width: 64px;
@@ -112,9 +111,21 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+    .btn-text {
+      display: block;
+      margin: 8px auto 0;
+      min-height: 44px;
+      padding: 0 16px;
+      border: none;
+      background: none;
+      color: var(--sub);
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .btn-text.danger { color: var(--danger); font-size: 15px; }
 
     /* ===== 입력칸 ===== */
-    input[type="text"], input[type="password"], input[type="number"], select {
+    input[type="text"], select {
       width: 100%;
       min-height: 48px;
       padding: 10px 12px;
@@ -148,65 +159,75 @@
       color: var(--primary-text);
       font-weight: 600;
     }
+    .chip input:disabled + span { opacity: 0.45; cursor: default; }
     .chip input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
 
     details { margin-top: 12px; }
     summary { cursor: pointer; color: var(--primary); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
-    ol { padding-left: 22px; margin: 8px 0; }
 
     .voice-row { margin-bottom: 14px; }
     .voice-row:last-child { margin-bottom: 0; }
     .voice-row .name { font-weight: 600; margin-bottom: 6px; }
 
-    /* ===== 문장 만들기 ===== */
-    .loading { text-align: center; padding: 28px 20px; }
-    .spinner {
-      width: 40px; height: 40px;
-      margin: 0 auto 12px;
-      border: 4px solid var(--line);
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .error-box { border-color: var(--danger); }
-    .error-box p { color: var(--danger); margin: 0; }
-
-    .toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
-    .toolbar .btn-small { flex: 1; }
-    .result-card { display: flex; gap: 12px; cursor: pointer; }
-    .result-card.checked { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-    .result-card.done { opacity: 0.6; cursor: default; }
-    .result-card input[type="checkbox"] {
-      width: 26px; height: 26px;
-      margin: 3px 0 0;
-      flex-shrink: 0;
-      accent-color: var(--primary);
-    }
-    .result-body { flex: 1; min-width: 0; }
-    .fl-text { font-size: 20px; font-weight: 600; margin: 0 0 4px; word-break: break-word; }
-    .fl-reading { color: var(--sub); font-size: 15px; margin: 0 0 6px; }
-    .fl-ko { margin: 0 0 6px; }
-    .fl-tip { color: var(--sub); font-size: 15px; margin: 0; }
-    mark { background: var(--mark); color: inherit; border-radius: 4px; padding: 0 2px; }
-    .result-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
-    .badge { font-size: 14px; color: var(--sub); }
-
-    .save-bar {
-      position: sticky;
-      bottom: calc(var(--tab-h) + 8px + env(safe-area-inset-bottom));
-      z-index: 5;
-    }
-    .save-bar .btn { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
-
-    /* ===== 학습 탭 ===== */
-    .filters .chips { margin-bottom: 8px; }
-    .filters .chip span { min-height: 40px; padding: 0 14px; font-size: 15px; }
-    .study-top { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 6px; font-size: 15px; }
-    .study-top b { font-size: 17px; }
-    .progress-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+    .progress-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 8px 0 12px; }
     .progress-bar div { height: 100%; background: var(--primary); width: 0; transition: width 0.2s; }
+    .study-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0 6px; font-size: 15px; }
+    .study-top b { font-size: 17px; }
+    mark { background: var(--mark); color: inherit; border-radius: 4px; padding: 0 2px; }
+    .fl-reading { color: var(--sub); font-size: 15px; margin: 0 0 6px; }
+    .fl-tip { color: var(--sub); font-size: 15px; margin: 0; }
 
+    /* ===== 온보딩 / 레벨 테스트 ===== */
+    .ob-hero { text-align: center; padding: 24px 0 8px; }
+    .ob-hero img { border-radius: 18px; }
+    .ob-hero h1 { margin: 12px 0 4px; font-size: 28px; }
+    .choice-btn {
+      display: block;
+      width: 100%;
+      min-height: 56px;
+      margin-bottom: 10px;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 18px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .choice-btn b { color: var(--primary); margin-right: 8px; }
+
+    /* ===== 홈 ===== */
+    .big-num { font-size: 28px; font-weight: 700; margin: 2px 0 0; }
+    .step-title { display: flex; align-items: center; gap: 8px; }
+    .step-title .done-badge { color: var(--ok); font-size: 15px; font-weight: 600; }
+
+    /* ===== 과정 탭: Day 목록 ===== */
+    .week-title { font-weight: 700; margin: 20px 0 8px; }
+    .week-title:first-child { margin-top: 4px; }
+    .day-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 56px;
+      margin-bottom: 8px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 16px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .day-row .icon { width: 24px; text-align: center; flex-shrink: 0; }
+    .day-row .dnum { font-weight: 700; flex-shrink: 0; width: 56px; }
+    .day-row .dtitle { flex: 1; min-width: 0; }
+    .day-row.current { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+    .day-row:disabled { opacity: 0.5; cursor: default; }
+
+    /* ===== 카드 학습 ===== */
     .flashcard {
       min-height: 300px;
       display: flex;
@@ -233,17 +254,6 @@
     .nav-row .btn { margin-top: 0; flex: 1; }
     .nav-row .btn.speak { flex: 0 0 72px; }
     .radio-status { min-height: 24px; margin: 10px 0 0; color: var(--sub); font-size: 15px; text-align: center; }
-    .btn-text-danger {
-      display: block;
-      margin: 8px auto 0;
-      min-height: 44px;
-      padding: 0 16px;
-      border: none;
-      background: none;
-      color: var(--danger);
-      font-size: 15px;
-      cursor: pointer;
-    }
 
     /* ===== 주머니 모드 (라디오 중 검은 화면) ===== */
     #pocket {
@@ -266,7 +276,7 @@
     #pocket-hint { transition: opacity 1s; }
     #pocket-hint.fade { opacity: 0; }
 
-    /* ===== 홈 / 퀴즈 ===== */
+    /* ===== 퀴즈 ===== */
     .home-stats { display: flex; gap: 12px; margin-bottom: 4px; }
     .stat { flex: 1; text-align: center; background: var(--bg); border-radius: 12px; padding: 14px 8px; }
     .stat b { display: block; font-size: 34px; line-height: 1.2; }
@@ -349,18 +359,175 @@
 <body>
 
   <main>
-    <!-- 홈: 오늘의 복습 -->
+    <!-- ================= 온보딩 (처음 실행 / 레벨 테스트) ================= -->
+    <section id="screen-onboard" class="screen">
+      <!-- 환영 + 목표 선택 -->
+      <div id="ob-welcome">
+        <div class="ob-hero">
+          <img src="icon-192.png" alt="" width="72" height="72">
+          <h1>bitelang</h1>
+          <p class="sub">레벨 테스트로 내 수준을 확인하고,<br>4주 플랜을 따라 하루 5문장씩 익혀요.</p>
+        </div>
+        <div class="card">
+          <p class="field-label" style="margin-top:0">무엇을 준비하나요?</p>
+          <div class="chips" id="ob-track"></div>
+          <button class="btn" type="button" id="ob-start-test">레벨 테스트 시작 (20문제 · 약 5분)</button>
+          <button class="btn secondary" type="button" id="ob-skip-test">테스트 없이 초급부터 시작</button>
+        </div>
+      </div>
+
+      <!-- 레벨 테스트 문제 -->
+      <div id="ob-test" hidden>
+        <div class="study-top">
+          <b id="pt-progress">1 / 20</b>
+          <button class="btn-small" type="button" id="pt-cancel">취소</button>
+        </div>
+        <div class="progress-bar"><div id="pt-bar"></div></div>
+        <div class="card">
+          <p class="sub" id="pt-situation" style="margin:0 0 8px"></p>
+          <p class="quiz-sentence" id="pt-question" style="margin:0"></p>
+        </div>
+        <div id="pt-choices"></div>
+        <button class="btn-text" type="button" id="pt-dontknow">모르겠어요</button>
+      </div>
+
+      <!-- 레벨 테스트 결과 -->
+      <div id="ob-result" hidden>
+        <h1>레벨 테스트 결과</h1>
+        <div class="card">
+          <p class="sub" style="margin:0">추천 레벨</p>
+          <p class="summary-score" id="pr-level"></p>
+          <p class="sub" id="pr-score" style="margin:0"></p>
+          <details id="pr-wrong-box">
+            <summary>틀린 문제 해설 보기</summary>
+            <ul class="summary-list" id="pr-wrong"></ul>
+          </details>
+        </div>
+        <div class="card">
+          <p class="field-label" style="margin-top:0">시작할 레벨</p>
+          <div class="chips" id="pr-levels"></div>
+          <p class="sub" id="pr-note"></p>
+          <button class="btn" type="button" id="pr-start">이 과정으로 시작</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 홈: 오늘의 플랜 ================= -->
     <section id="screen-home" class="screen">
+      <h1>오늘의 플랜</h1>
+      <div class="card">
+        <p class="sub" style="margin:0" id="home-course"></p>
+        <p class="big-num" id="home-day"></p>
+        <div class="progress-bar"><div id="home-bar"></div></div>
+        <p class="sub" id="home-progress-msg" style="margin:0"></p>
+      </div>
+      <div class="card">
+        <h2 id="home-review-title">① 복습</h2>
+        <p id="home-review-msg" style="margin:0"></p>
+        <button class="btn" type="button" id="home-go-review">복습 시작</button>
+      </div>
+      <div class="card" id="home-today-card">
+        <h2 id="home-today-title">② 오늘의 새 문장</h2>
+        <p id="home-today-topic" style="margin:0"></p>
+        <p class="sub" id="home-today-sub" style="margin:4px 0 0"></p>
+        <button class="btn" type="button" id="home-go-today">학습 시작</button>
+        <button class="btn secondary" type="button" id="home-early" hidden>내일 것 미리 하기</button>
+      </div>
+      <div class="card" id="home-test-card" hidden>
+        <h2 id="home-test-title">③ 주간 점검</h2>
+        <p id="home-test-msg" style="margin:0"></p>
+        <p class="sub" style="margin:4px 0 0">점수만 기록되고 복습 일정은 바뀌지 않아요.</p>
+        <button class="btn secondary" type="button" id="home-test-btn">점검 시작</button>
+      </div>
+      <div class="card" id="home-nocontent" hidden>
+        <p style="margin:0">이 과정의 문장은 아직 준비 중입니다. 설정에서 다른 목표나 레벨을 골라 주세요.</p>
+      </div>
+    </section>
+
+    <!-- ================= 과정 ================= -->
+    <section id="screen-course" class="screen">
+      <!-- Day 목록 -->
+      <div id="course-list-view">
+        <h1 id="course-title">과정</h1>
+        <p class="sub" id="course-sub" style="margin:0"></p>
+        <div class="progress-bar"><div id="course-bar"></div></div>
+        <div id="course-days"></div>
+        <div id="course-my" hidden>
+          <p class="week-title">내 문장 (예전 버전에서 만든 문장)</p>
+          <button class="day-row" type="button" id="course-my-btn">
+            <span class="icon">📒</span><span class="dtitle" id="course-my-label"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 카드 학습 -->
+      <div id="study-view" hidden>
+        <div class="study-top">
+          <button class="btn-small" type="button" id="study-back">← 목록</button>
+          <span class="sub" id="study-title" style="text-align:right"></span>
+        </div>
+        <div class="study-top"><b id="study-progress">1 / 1</b></div>
+        <div class="progress-bar"><div id="study-bar"></div></div>
+
+        <!-- 카드 (탭하면 뒤집기, 좌우로 밀면 넘기기) -->
+        <div class="card flashcard" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+          <div id="fc-front">
+            <p class="fc-label">한국어 뜻</p>
+            <p class="fc-ko-big" id="fc-ko"></p>
+            <p class="fc-hint">외국어로 떠올린 뒤 탭하세요 👆</p>
+          </div>
+          <div id="fc-back" hidden>
+            <p class="fc-text" id="fc-text"></p>
+            <p class="fc-reading" id="fc-reading"></p>
+            <p class="fc-ko-small" id="fc-ko2"></p>
+            <p class="fc-tip" id="fc-tip"></p>
+          </div>
+        </div>
+
+        <div class="nav-row">
+          <button class="btn secondary" type="button" id="study-prev">◀ 이전</button>
+          <button class="btn secondary speak" type="button" id="study-speak" aria-label="듣기">🔊</button>
+          <button class="btn" type="button" id="study-next">다음 ▶</button>
+        </div>
+        <button class="btn" type="button" id="study-quiz" hidden style="margin:0 0 16px">✍ 다 익혔어요 → 확인 퀴즈 (5문제)</button>
+
+        <!-- 라디오 모드 -->
+        <div class="card">
+          <h2>📻 라디오 모드</h2>
+          <p class="sub" style="margin:0">외국어 → 한국어 → 외국어 순서로 계속 들려줍니다.</p>
+          <div id="radio-scope-box" hidden>
+            <p class="field-label">들을 범위</p>
+            <div class="chips" id="radio-scope"></div>
+          </div>
+          <button class="btn" type="button" id="radio-btn">▶ 라디오 시작</button>
+          <button class="btn secondary" type="button" id="pocket-btn">🌙 주머니 모드 (화면 어둡게)</button>
+          <p class="radio-status" id="radio-status"></p>
+          <p class="sub" style="margin:4px 0 0">화면을 끄면 라디오가 멈춥니다. 주머니 모드는 화면을 켠 채 검게 만들어 배터리를 아낍니다.</p>
+          <p class="field-label">재생 속도</p>
+          <div class="chips" id="rate-chips"></div>
+        </div>
+
+        <button class="btn-text danger" type="button" id="study-delete" hidden>🗑 이 문장 삭제</button>
+      </div>
+    </section>
+
+    <!-- ================= 복습 (간격 반복 퀴즈) ================= -->
+    <section id="screen-review" class="screen">
       <!-- 시작 화면 -->
-      <div id="home-start">
-        <h1>오늘의 복습</h1>
+      <div id="review-start">
+        <h1>복습</h1>
         <div class="card">
           <div class="home-stats">
-            <div class="stat"><b id="home-review">0</b><span>오늘 복습</span></div>
-            <div class="stat"><b id="home-new">0</b><span>새 문장</span></div>
+            <div class="stat"><b id="rv-count">0</b><span>오늘 복습할 문장</span></div>
           </div>
-          <button class="btn" type="button" id="quiz-start">오늘 복습 시작</button>
-          <p class="sub" id="home-msg" style="margin-bottom:0"></p>
+          <button class="btn" type="button" id="quiz-start">복습 시작</button>
+          <p class="sub" id="rv-msg" style="margin-bottom:0"></p>
+        </div>
+        <div class="card">
+          <h2>🔁 자유 복습</h2>
+          <p class="sub" style="margin:0">배운 문장에서 10문제씩 연습합니다. 복습 일정에는 영향이 없어요.</p>
+          <div class="chips" id="practice-scope" style="margin-top:12px"></div>
+          <button class="btn secondary" type="button" id="practice-start">연습 시작</button>
         </div>
       </div>
 
@@ -412,154 +579,29 @@
 
       <!-- 결과 요약 -->
       <div id="quiz-summary" hidden>
-        <h1>복습 결과</h1>
+        <h1 id="summary-title">복습 결과</h1>
         <div class="card">
           <p class="sub" style="margin:0">맞힌 개수</p>
           <p class="summary-score" id="summary-score"></p>
           <p class="sub" id="summary-next" style="margin:0"></p>
           <ul class="summary-list" id="summary-list"></ul>
         </div>
-        <button class="btn" type="button" id="summary-close">홈으로</button>
+        <button class="btn" type="button" id="summary-close">확인</button>
       </div>
     </section>
 
-    <!-- 학습: 카드 + 라디오 -->
-    <section id="screen-study" class="screen">
-      <h1>학습</h1>
-
-      <!-- 필터 -->
-      <div class="filters">
-        <div class="chips" id="study-filter-lang"></div>
-        <div class="chips" id="study-filter-cat"></div>
-      </div>
-
-      <!-- 문장이 없을 때 -->
-      <div class="card" id="study-empty" hidden>
-        <p id="study-empty-msg" style="margin-top:0"></p>
-        <button class="btn" type="button" id="study-go-create">문장 만들러 가기</button>
-        <button class="btn secondary" type="button" id="study-go-settings">문장 팩 가져오기 (설정)</button>
-      </div>
-
-      <div id="study-main" hidden>
-        <div class="study-top">
-          <b id="study-progress">1 / 1</b>
-          <span class="sub" id="study-tag"></span>
-        </div>
-        <div class="progress-bar"><div id="study-bar"></div></div>
-
-        <!-- 카드 (탭하면 뒤집기, 좌우로 밀면 넘기기) -->
-        <div class="card flashcard" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
-          <div id="fc-front">
-            <p class="fc-label">한국어 뜻</p>
-            <p class="fc-ko-big" id="fc-ko"></p>
-            <p class="fc-hint">외국어로 떠올린 뒤 탭하세요 👆</p>
-          </div>
-          <div id="fc-back" hidden>
-            <p class="fc-text" id="fc-text"></p>
-            <p class="fc-reading" id="fc-reading"></p>
-            <p class="fc-ko-small" id="fc-ko2"></p>
-            <p class="fc-tip" id="fc-tip"></p>
-          </div>
-        </div>
-
-        <div class="nav-row">
-          <button class="btn secondary" type="button" id="study-prev">◀ 이전</button>
-          <button class="btn secondary speak" type="button" id="study-speak" aria-label="듣기">🔊</button>
-          <button class="btn" type="button" id="study-next">다음 ▶</button>
-        </div>
-
-        <!-- 라디오 모드 -->
-        <div class="card">
-          <h2>📻 라디오 모드</h2>
-          <p class="sub" style="margin:0">외국어 → 한국어 → 외국어 순서로 계속 들려줍니다.</p>
-          <button class="btn" type="button" id="radio-btn">▶ 라디오 시작</button>
-          <button class="btn secondary" type="button" id="pocket-btn">🌙 주머니 모드 (화면 어둡게)</button>
-          <p class="radio-status" id="radio-status"></p>
-          <p class="sub" style="margin:4px 0 0">화면을 끄면 라디오가 멈출 수 있습니다. 주머니 모드는 화면을 켠 채 검게 만들어 배터리를 아낍니다.</p>
-          <p class="field-label">재생 속도</p>
-          <div class="chips" id="rate-chips"></div>
-        </div>
-
-        <button class="btn-text-danger" type="button" id="study-delete">🗑 이 문장 삭제</button>
-      </div>
-    </section>
-
-    <!-- 문장 만들기 -->
-    <section id="screen-create" class="screen">
-      <h1>문장 만들기</h1>
-
-      <!-- 키가 없을 때 안내 -->
-      <div class="card" id="create-nokey" hidden>
-        <p style="margin-top:0">API 키가 없어서 문장을 만들 수 없습니다.</p>
-        <p class="sub">설정에서 키를 넣거나, 친구에게 받은 문장 팩을 가져오세요.</p>
-        <button class="btn secondary" type="button" id="go-settings">설정으로 이동</button>
-      </div>
-
-      <!-- 입력 폼 -->
-      <form class="card" id="create-form">
-        <p class="field-label" style="margin-top:0">언어</p>
-        <div class="chips" id="create-lang"></div>
-        <p class="field-label">카테고리</p>
-        <div class="chips" id="create-cat"></div>
-        <p class="field-label">주제</p>
-        <input type="text" id="create-topic" maxlength="100" enterkeyhint="go" placeholder="예: 회의에서 정중하게 반대하기">
-        <p class="field-label">난이도</p>
-        <div class="chips" id="create-level"></div>
-        <button class="btn" type="submit" id="create-btn">✨ 문장 10개 만들기</button>
-      </form>
-
-      <!-- 로딩 -->
-      <div class="card loading" id="create-loading" hidden>
-        <div class="spinner"></div>
-        <p style="margin:0">AI가 문장을 만드는 중입니다…<br><span class="sub">보통 10~30초 걸립니다</span></p>
-      </div>
-
-      <!-- 오류 -->
-      <div class="card error-box" id="create-error" hidden>
-        <p id="create-error-msg"></p>
-        <button class="btn secondary" type="button" id="create-retry">다시 시도</button>
-      </div>
-
-      <!-- 결과 -->
-      <div id="create-results"></div>
-      <div class="save-bar" id="create-savebar" hidden>
-        <button class="btn" type="button" id="create-save">선택한 0개 저장</button>
-      </div>
-    </section>
-
-    <!-- 설정 -->
+    <!-- ================= 설정 ================= -->
     <section id="screen-settings" class="screen">
       <h1>설정</h1>
 
-      <!-- API 키 -->
+      <!-- 학습 과정 -->
       <div class="card">
-        <h2>Gemini API 키</h2>
-        <p class="sub">키는 이 기기에만 저장되고, 문장을 만들 때만 Google로 보내집니다.</p>
-        <div class="row">
-          <input id="api-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="API 키 붙여넣기">
-          <button id="api-key-toggle" class="btn-small" type="button">보기</button>
-        </div>
-        <button id="api-key-save" class="btn" type="button">키 저장</button>
-        <p id="api-key-status" class="sub"></p>
-        <details>
-          <summary>키 발급 방법</summary>
-          <ol>
-            <!-- 주소 확인 필요 -->
-            <li>Google 계정으로 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에 접속합니다.</li>
-            <li><b>Create API key</b>(API 키 만들기)를 누릅니다.</li>
-            <li>만들어진 키를 복사해 위 칸에 붙여넣고 [키 저장]을 누릅니다.</li>
-          </ol>
-          <p class="sub">키는 다른 사람에게 보여 주지 마세요. 키가 없어도 친구에게 받은 문장 팩으로 학습할 수 있습니다.</p>
-        </details>
-      </div>
-
-      <!-- 학습 설정 -->
-      <div class="card">
-        <h2>학습 설정</h2>
-        <p class="field-label">하루 새 문장 수</p>
-        <input id="daily-new" type="number" min="1" max="100" inputmode="numeric">
-        <p class="field-label">학습할 언어</p>
-        <div class="chips" id="study-langs"></div>
+        <h2>내 학습 과정</h2>
+        <p id="set-course" style="margin:0"></p>
+        <p class="field-label">목표</p>
+        <div class="chips" id="set-track"></div>
+        <button class="btn secondary" type="button" id="set-retest">레벨 테스트 다시 보기</button>
+        <p class="sub" style="margin-bottom:0">목표나 레벨을 바꿔도 다른 과정에서 공부한 기록은 그대로 남습니다.</p>
       </div>
 
       <!-- 음성 -->
@@ -572,29 +614,16 @@
       <!-- 백업 -->
       <div class="card">
         <h2>백업</h2>
-        <p class="sub">학습 기록은 이 기기에만 있습니다. 주 1회 백업을 권장합니다. 백업 파일에 API 키는 들어가지 않습니다.</p>
+        <p class="sub">학습 기록은 이 기기에만 있습니다. 주 1회 백업을 권장합니다.</p>
         <button id="backup-export" class="btn" type="button">백업 내보내기</button>
         <p class="field-label">불러오기 방식</p>
         <div class="chips">
           <label class="chip"><input type="radio" name="import-mode" value="merge" checked><span>합치기</span></label>
           <label class="chip"><input type="radio" name="import-mode" value="overwrite"><span>덮어쓰기</span></label>
         </div>
-        <p class="sub">합치기: 지금 문장은 그대로 두고 없는 문장만 추가합니다.<br>덮어쓰기: 지금 데이터를 지우고 백업으로 바꿉니다.</p>
+        <p class="sub">합치기: 지금 기록은 그대로 두고 없는 기록만 더합니다.<br>덮어쓰기: 지금 기록을 지우고 백업으로 바꿉니다.</p>
         <button id="backup-import" class="btn secondary" type="button">백업 불러오기</button>
         <input type="file" id="backup-file" accept=".json,application/json" hidden>
-      </div>
-
-      <!-- 문장 팩 -->
-      <div class="card">
-        <h2>문장 팩</h2>
-        <p class="sub">학습 기록을 뺀 문장만 친구와 주고받습니다.</p>
-        <p class="field-label">내보낼 언어</p>
-        <div class="chips" id="pack-langs"></div>
-        <p class="field-label">내보낼 카테고리</p>
-        <div class="chips" id="pack-cats"></div>
-        <button id="pack-export" class="btn" type="button">문장 팩 내보내기</button>
-        <button id="pack-import" class="btn secondary" type="button">문장 팩 가져오기</button>
-        <input type="file" id="pack-file" accept=".json,application/json" hidden>
       </div>
 
       <p class="sub">저장 상태: <span id="storage-status">-</span></p>
@@ -612,10 +641,15 @@
   <!-- 하단 탭 4개 -->
   <nav class="tabs">
     <button data-tab="home"><span class="icon">🏠</span>홈</button>
-    <button data-tab="study"><span class="icon">📖</span>학습</button>
-    <button data-tab="create"><span class="icon">✨</span>문장 만들기</button>
+    <button data-tab="course"><span class="icon">📚</span>과정</button>
+    <button data-tab="review"><span class="icon">📝</span>복습</button>
     <button data-tab="settings"><span class="icon">⚙️</span>설정</button>
   </nav>
+
+  <!-- 교육과정 데이터 (앱에 내장) -->
+  <script src="data/en-placement.js"></script>
+  <script src="data/en-business.js"></script>
+  <script src="data/en-interview.js"></script>
 
   <script>
     const $ = id => document.getElementById(id);
@@ -624,96 +658,24 @@
     // 0. 공통 상수
     // =========================================================
     const LANGS = ['en', 'zh', 'ja'];
-    const LANG_NAMES = { en: '영어', zh: '중국어', ja: '일본어' };
-    const SPEECH_LANG = { en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' };
+    const LANG_NAMES = { en: '영어', zh: '중국어', ja: '일본어', ko: '한국어' };
+    const SPEECH_LANG = { en: 'en-US', zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR' };
+    const TRACKS = ['business', 'interview'];
+    const TRACK_NAMES = { business: '비즈니스', interview: '면접' };
     const CATEGORIES = ['business', 'interview'];
-    const CATEGORY_NAMES = { business: '비즈니스', interview: '면접' };
     const LEVELS = ['beginner', 'intermediate', 'advanced'];
     const LEVEL_NAMES = { beginner: '초급', intermediate: '중급', advanced: '고급' };
+    const DAYS_PER_LEVEL = 20;
+    const INTERVALS = [1, 3, 7, 14, 30, 60]; // 간격 반복 (일)
     const VOICE_SAMPLES = {
       en: 'Thank you for your time today.',
       zh: '今天感谢您抽出时间。',
-      ja: '本日はお時間をいただき、ありがとうございます。'
+      ja: '本日はお時間をいただき、ありがとうございます。',
+      ko: '오늘도 함께 공부해요.'
     };
 
     // =========================================================
-    // 1. 저장/불러오기 헬퍼 (localStorage 키: bitelangApp)
-    // =========================================================
-    const STORAGE_KEY = 'bitelangApp';
-
-    // 처음 실행할 때의 기본 데이터
-    function defaultData() {
-      return {
-        version: 1,
-        settings: {
-          apiKey: '',
-          dailyNew: 10,
-          studyLangs: ['en', 'zh', 'ja'],
-          voices: { en: '', zh: '', ja: '' },
-          rate: 1.0
-        },
-        sentences: [],
-        progress: { lastCardIndex: 0 }
-      };
-    }
-
-    // 설정값을 검사해서 이상한 값은 기본값으로 바꾼다
-    function cleanSettings(s) {
-      const base = defaultData().settings;
-      s = (s && typeof s === 'object') ? s : {};
-      const daily = parseInt(s.dailyNew, 10);
-      const langs = Array.isArray(s.studyLangs) ? LANGS.filter(l => s.studyLangs.includes(l)) : [];
-      const voices = { ...base.voices };
-      if (s.voices && typeof s.voices === 'object') {
-        LANGS.forEach(l => { if (typeof s.voices[l] === 'string') voices[l] = s.voices[l]; });
-      }
-      const rate = Number(s.rate);
-      return {
-        apiKey: typeof s.apiKey === 'string' ? s.apiKey : '',
-        dailyNew: daily >= 1 && daily <= 100 ? daily : base.dailyNew,
-        studyLangs: langs.length ? langs : base.studyLangs,
-        voices,
-        rate: rate >= 0.5 && rate <= 2 ? rate : base.rate
-      };
-    }
-
-    // 저장된 데이터를 불러온다. 없거나 깨져 있으면 기본값을 쓴다.
-    function loadData() {
-      const base = defaultData();
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return base;
-        const saved = JSON.parse(raw);
-        return {
-          version: saved.version || base.version,
-          settings: cleanSettings(saved.settings),
-          sentences: Array.isArray(saved.sentences) ? saved.sentences : [],
-          progress: { ...base.progress, ...(saved.progress || {}) }
-        };
-      } catch (e) {
-        console.warn('저장된 데이터를 읽지 못해 기본값을 씁니다.', e);
-        return base;
-      }
-    }
-
-    // 현재 데이터를 저장한다. 성공하면 true.
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(app));
-        return true;
-      } catch (e) {
-        // 용량 초과 등
-        alert('저장에 실패했습니다. 저장 공간이 부족할 수 있습니다. 백업을 내보내 주세요.');
-        console.error(e);
-        return false;
-      }
-    }
-
-    // 앱 전체에서 쓰는 데이터
-    let app = loadData();
-
-    // =========================================================
-    // 2. 날짜 헬퍼 (기기 현지 날짜, YYYY-MM-DD)
+    // 1. 날짜 헬퍼 (기기 현지 날짜, YYYY-MM-DD)
     // =========================================================
     function formatDate(d) {
       const y = d.getFullYear();
@@ -721,10 +683,7 @@
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
     }
-    function today() {
-      return formatDate(new Date());
-    }
-    // 오늘로부터 n일 뒤 날짜
+    function today() { return formatDate(new Date()); }
     function addDays(n) {
       const d = new Date();
       d.setDate(d.getDate() + n);
@@ -733,22 +692,140 @@
     function isDateString(v) {
       return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
     }
+    function daysFromToday(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const now = new Date();
+      const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.round((new Date(y, m - 1, d) - base) / 86400000);
+    }
+    function nextDateText(dateStr) {
+      const n = daysFromToday(dateStr);
+      return `${dateStr} (${n <= 0 ? '오늘' : n === 1 ? '내일' : n + '일 뒤'})`;
+    }
 
     // =========================================================
-    // 3. 문장 데이터 헬퍼 (검사·새로 만들기·복원)
+    // 2. 교육과정 데이터 (data/*.js)
     // =========================================================
+    const COURSES = window.BITELANG_COURSES || {};
+    const PLACEMENT = window.BITELANG_PLACEMENT || {};
+
+    // 문장 id → 문장 (언어·트랙·레벨·Day 정보를 붙여 둔다)
+    const SENTENCE_INDEX = {};
+    Object.values(COURSES).forEach(course => {
+      LEVELS.forEach(level => {
+        (course.levels[level] || []).forEach(d => {
+          d.sentences.forEach(s => {
+            SENTENCE_INDEX[s.id] = { ...s, lang: course.lang, track: course.track, level, day: d.day, dayTitle: d.title };
+          });
+        });
+      });
+    });
+
+    function getDays(lang, track, level) {
+      const c = COURSES[`${lang}-${track}`];
+      return (c && c.levels[level]) || [];
+    }
+    function hasContent(lang, track, level) {
+      return getDays(lang, track, level).length > 0;
+    }
+    function trackAvailable(lang, track) {
+      return LEVELS.some(l => hasContent(lang, track, l));
+    }
+    // 진도 기록 키 (예: en-business-beginner)
+    function courseKey(p) {
+      return `${p.lang}-${p.track}-${p.level}`;
+    }
+
+    // =========================================================
+    // 3. 저장/불러오기 (localStorage 키: bitelangApp, version 2)
+    // =========================================================
+    const STORAGE_KEY = 'bitelangApp';
+
+    function defaultData() {
+      return {
+        version: 2,
+        settings: { voices: { en: '', zh: '', ja: '', ko: '' }, rate: 1.0 },
+        profile: null,   // 처음 실행이면 null → 온보딩
+        courses: {},     // 과정별 진도
+        cards: {},       // 배운 문장의 간격 반복 기록 (문장 id → 기록)
+        mySentences: []  // v1에서 AI로 만든 문장
+      };
+    }
+
+    function cleanSettings(s) {
+      const base = defaultData().settings;
+      s = (s && typeof s === 'object') ? s : {};
+      const voices = { ...base.voices };
+      if (s.voices && typeof s.voices === 'object') {
+        Object.keys(voices).forEach(l => { if (typeof s.voices[l] === 'string') voices[l] = s.voices[l]; });
+      }
+      const rate = Number(s.rate);
+      return { voices, rate: rate >= 0.5 && rate <= 2 ? rate : base.rate };
+    }
+
+    function cleanProfile(p) {
+      if (!p || typeof p !== 'object') return null;
+      if (!LANGS.includes(p.lang) || !TRACKS.includes(p.track) || !LEVELS.includes(p.level)) return null;
+      let placement = null;
+      if (p.placement && isDateString(p.placement.date) && p.placement.score) {
+        const sc = p.placement.score;
+        placement = {
+          date: p.placement.date,
+          score: { beginner: sc.beginner | 0, intermediate: sc.intermediate | 0, advanced: sc.advanced | 0 }
+        };
+      }
+      return { lang: p.lang, track: p.track, level: p.level, placement };
+    }
+
+    function cleanCourses(c) {
+      const out = {};
+      if (!c || typeof c !== 'object') return out;
+      Object.entries(c).forEach(([key, v]) => {
+        if (!v || typeof v !== 'object') return;
+        const completed = {};
+        if (v.completed && typeof v.completed === 'object') {
+          Object.entries(v.completed).forEach(([d, date]) => {
+            const n = parseInt(d, 10);
+            if (n >= 1 && n <= DAYS_PER_LEVEL && isDateString(date)) completed[n] = date;
+          });
+        }
+        const cur = parseInt(v.currentDay, 10);
+        out[key] = {
+          startedAt: isDateString(v.startedAt) ? v.startedAt : today(),
+          currentDay: cur >= 1 && cur <= DAYS_PER_LEVEL ? cur : 1,
+          nextOpenDate: isDateString(v.nextOpenDate) ? v.nextOpenDate : '',
+          completed,
+          tests: (v.tests && typeof v.tests === 'object') ? v.tests : {}
+        };
+      });
+      return out;
+    }
+
+    const int = (v, min, max) => Number.isInteger(v) ? Math.min(Math.max(v, min), max) : min;
+
+    function cleanCards(c) {
+      const out = {};
+      if (!c || typeof c !== 'object') return out;
+      Object.entries(c).forEach(([id, r]) => {
+        if (!r || typeof r !== 'object') return;
+        out[id] = {
+          stage: int(r.stage, 0, 5),
+          nextReview: isDateString(r.nextReview) ? r.nextReview : today(),
+          correct: int(r.correct, 0, 1e9),
+          wrong: int(r.wrong, 0, 1e9),
+          learnedAt: isDateString(r.learnedAt) ? r.learnedAt : today()
+        };
+      });
+      return out;
+    }
+
+    // --- v1 문장(내 문장) 검사 ---
     let idCounter = 0;
     function newId() {
       idCounter += 1;
       return `s_${Date.now()}_${idCounter}`;
     }
-
-    // 같은 문장인지 판단하는 기준: 언어 + 외국어 문장
-    function sentenceKey(s) {
-      return s.lang + '|' + s.text;
-    }
-
-    // 문장 내용만 꺼내 정리한다. 꼭 필요한 값이 없으면 null.
+    function sentenceKey(s) { return s.lang + '|' + s.text; }
     function cleanContent(s) {
       if (!s || typeof s !== 'object') return null;
       const str = v => (typeof v === 'string' ? v.trim() : '');
@@ -770,27 +847,9 @@
       if (!c.text.includes(c.keyPhrase)) return null;
       return c;
     }
-
-    // 새 문장 (학습 기록을 처음 상태로)
-    function makeNewSentence(content) {
-      const t = today();
-      return {
-        id: newId(),
-        ...content,
-        createdAt: t,
-        stage: 0,
-        nextReview: t,
-        correct: 0,
-        wrong: 0,
-        isNew: true
-      };
-    }
-
-    // 백업에서 온 문장 (학습 기록 유지, 이상한 값만 고침)
     function restoreSentence(s) {
       const c = cleanContent(s);
       if (!c) return null;
-      const int = (v, min, max) => Number.isInteger(v) ? Math.min(Math.max(v, min), max) : min;
       return {
         id: typeof s.id === 'string' && s.id ? s.id : newId(),
         ...c,
@@ -802,9 +861,115 @@
         isNew: typeof s.isNew === 'boolean' ? s.isNew : true
       };
     }
+    function cleanMySentences(list) {
+      if (!Array.isArray(list)) return [];
+      const ids = new Set();
+      return list.map(restoreSentence).filter(Boolean).filter(s => {
+        if (ids.has(s.id)) s.id = newId();
+        ids.add(s.id);
+        return true;
+      });
+    }
+
+    // v2 데이터 검사
+    function cleanV2(d) {
+      d = (d && typeof d === 'object') ? d : {};
+      return {
+        version: 2,
+        settings: cleanSettings(d.settings),
+        profile: cleanProfile(d.profile),
+        courses: cleanCourses(d.courses),
+        cards: cleanCards(d.cards),
+        mySentences: cleanMySentences(d.mySentences)
+      };
+    }
+
+    // v1 → v2: AI로 만든 문장은 "내 문장"으로, API 키는 버린다
+    function migrateV1(d) {
+      const out = defaultData();
+      out.settings = cleanSettings(d && d.settings);
+      out.mySentences = cleanMySentences(d && d.sentences);
+      return out;
+    }
+
+    let migratedCount = -1; // v1에서 옮긴 문장 수 (옮기지 않았으면 -1)
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultData();
+        const saved = JSON.parse(raw);
+        if (saved && saved.version === 2) return cleanV2(saved);
+        const out = migrateV1(saved);
+        migratedCount = out.mySentences.length;
+        return out;
+      } catch (e) {
+        console.warn('저장된 데이터를 읽지 못해 기본값을 씁니다.', e);
+        return defaultData();
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(app));
+        return true;
+      } catch (e) {
+        alert('저장에 실패했습니다. 저장 공간이 부족할 수 있습니다. 백업을 내보내 주세요.');
+        console.error(e);
+        return false;
+      }
+    }
+
+    let app = loadData();
+    if (migratedCount >= 0) saveData(); // v1 데이터를 v2로 바꿔 저장
+
+    // 지금 과정의 진도 기록 (없으면 만든다)
+    function ensureCourse(key) {
+      if (!app.courses[key]) {
+        app.courses[key] = { startedAt: today(), currentDay: 1, nextOpenDate: '', completed: {}, tests: {} };
+      }
+      return app.courses[key];
+    }
+
+    // 아직 완료하지 않은 첫 Day (모두 끝났으면 null)
+    function firstIncomplete(cs, days) {
+      for (let d = 1; d <= days.length; d++) if (!cs.completed[d]) return d;
+      return null;
+    }
+    // Day를 열 수 있는지: 완료한 Day, 또는 다음 차례 Day이면서 열리는 날이 됐을 때
+    function isDayOpen(cs, days, day) {
+      if (cs.completed[day]) return true;
+      return day === firstIncomplete(cs, days) && (!cs.nextOpenDate || cs.nextOpenDate <= today());
+    }
+    // Day 완료: 다음 Day는 내일 열린다
+    function completeDay(day) {
+      const cs = currentCourseState();
+      const days = currentDays();
+      cs.completed[day] = today();
+      const next = firstIncomplete(cs, days);
+      cs.currentDay = next || days.length;
+      cs.nextOpenDate = addDays(1);
+    }
+    function currentDays() {
+      return app.profile ? getDays(app.profile.lang, app.profile.track, app.profile.level) : [];
+    }
+    function currentCourseState() {
+      return app.profile ? ensureCourse(courseKey(app.profile)) : null;
+    }
+    function courseName(p) {
+      return `${LANG_NAMES[p.lang]} · ${TRACK_NAMES[p.track]} · ${LEVEL_NAMES[p.level]}`;
+    }
+
+    // 문장 찾기 (교육과정 → 내 문장 순서)
+    function findSentence(id) {
+      return SENTENCE_INDEX[id] || app.mySentences.find(s => s.id === id) || null;
+    }
+    // 간격 반복 기록 (교육과정 문장은 cards, 내 문장은 문장 자체에 있음)
+    function recordOf(id) {
+      return app.cards[id] || app.mySentences.find(s => s.id === id) || null;
+    }
 
     // =========================================================
-    // 4. 작은 도우미 (알림, 파일 저장, 음성)
+    // 4. 작은 도우미 (알림, 파일, 음성, 화면 그리기)
     // =========================================================
     let toastTimer = null;
     function toast(msg) {
@@ -815,7 +980,6 @@
       toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
     }
 
-    // JSON 파일로 다운로드
     function downloadJson(obj, filename) {
       const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -827,22 +991,46 @@
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-
-    // 선택한 JSON 파일 읽기. 실패하면 null.
     async function readJsonFile(file) {
-      try {
-        return JSON.parse(await file.text());
-      } catch (e) {
-        console.warn(e);
-        return null;
-      }
+      try { return JSON.parse(await file.text()); } catch (e) { console.warn(e); return null; }
     }
 
-    const hasSpeech = 'speechSynthesis' in window;
-    function getVoices() {
-      return hasSpeech ? speechSynthesis.getVoices() : [];
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, ch =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     }
-    // 해당 언어의 목소리 목록 (정확히 맞는 지역 먼저)
+    function highlight(text, key) {
+      const i = key ? text.indexOf(key) : -1;
+      if (i < 0) return escapeHtml(text);
+      return escapeHtml(text.slice(0, i)) + '<mark>' + escapeHtml(key) + '</mark>' + escapeHtml(text.slice(i + key.length));
+    }
+
+    // 켜기/끄기 버튼 묶음 (items: [{ value, label, disabled }])
+    function buildChips(containerId, items, type, groupName, checked) {
+      const box = $(containerId);
+      box.innerHTML = '';
+      items.forEach(it => {
+        const label = document.createElement('label');
+        label.className = 'chip';
+        const input = document.createElement('input');
+        input.type = type;
+        input.name = groupName;
+        input.value = it.value;
+        input.checked = checked.includes(it.value);
+        input.disabled = !!it.disabled;
+        const span = document.createElement('span');
+        span.textContent = it.label;
+        label.append(input, span);
+        box.appendChild(label);
+      });
+    }
+    function checkedValues(containerId) {
+      return [...$(containerId).querySelectorAll('input:checked')].map(i => i.value);
+    }
+
+    // --- 음성 ---
+    const hasSpeech = 'speechSynthesis' in window;
+    function getVoices() { return hasSpeech ? speechSynthesis.getVoices() : []; }
     function voicesFor(lang) {
       const exact = SPEECH_LANG[lang].toLowerCase();
       const prefixes = lang === 'zh' ? ['zh', 'cmn'] : [lang];
@@ -857,13 +1045,12 @@
           return ea - eb || a.name.localeCompare(b.name);
         });
     }
-    // 문장 읽기가 끝나면 알려 주는 버전 (lang: 'en' | 'zh' | 'ja' | 'ko')
     const speakingNow = []; // 일부 브라우저에서 끝 신호가 사라지는 문제를 막으려고 잡아 둔다
     function speakAsync(text, lang) {
       return new Promise(resolve => {
         if (!hasSpeech || !text) { resolve(); return; }
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = lang === 'ko' ? 'ko-KR' : SPEECH_LANG[lang];
+        u.lang = SPEECH_LANG[lang];
         const name = app.settings.voices[lang];
         const voice = name && getVoices().find(v => v.name === name);
         if (voice) u.voice = voice;
@@ -880,648 +1067,430 @@
         };
         u.onend = finish;
         u.onerror = finish;
-        // 끝 신호가 안 와도 멈추지 않게 넉넉한 시간 뒤 강제로 끝낸다
-        timer = setTimeout(finish, 4000 + text.length * 300 / u.rate);
+        timer = setTimeout(finish, 4000 + text.length * 300 / u.rate); // 끝 신호가 안 와도 멈추지 않게
         speakingNow.push(u);
         speechSynthesis.speak(u);
       });
     }
-    // 하던 말을 끊고 바로 읽기
     function speak(text, lang) {
       if (!hasSpeech) return Promise.resolve();
       speechSynthesis.cancel();
       return speakAsync(text, lang);
     }
-    function wait(ms) {
-      return new Promise(r => setTimeout(r, ms));
-    }
-
-    // 화면에 글자를 안전하게 넣기 (HTML 태그로 해석되지 않게)
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, ch =>
-        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-    }
-    // 문장 안의 핵심 표현을 형광펜으로 표시
-    function highlight(text, key) {
-      const i = key ? text.indexOf(key) : -1;
-      if (i < 0) return escapeHtml(text);
-      return escapeHtml(text.slice(0, i)) +
-        '<mark>' + escapeHtml(key) + '</mark>' +
-        escapeHtml(text.slice(i + key.length));
-    }
-
-    // 켜기/끄기 버튼 묶음 만들기
-    function buildChips(containerId, names, type, groupName, checkedValues) {
-      const box = $(containerId);
-      box.innerHTML = '';
-      Object.keys(names).forEach(value => {
-        const label = document.createElement('label');
-        label.className = 'chip';
-        const input = document.createElement('input');
-        input.type = type;
-        input.name = groupName;
-        input.value = value;
-        input.checked = checkedValues.includes(value);
-        const span = document.createElement('span');
-        span.textContent = names[value];
-        label.append(input, span);
-        box.appendChild(label);
-      });
-    }
-    function checkedValues(containerId) {
-      return [...$(containerId).querySelectorAll('input:checked')].map(i => i.value);
-    }
+    function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 
     // =========================================================
-    // 5. 설정 탭
+    // 5. 온보딩: 목표 선택 → 레벨 테스트 → 결과
     // =========================================================
-    function renderSettings() {
-      $('api-key').value = app.settings.apiKey;
-      $('api-key-status').textContent = app.settings.apiKey
-        ? '✅ 저장된 키가 있습니다.'
-        : '저장된 키가 없습니다.';
-      $('daily-new').value = app.settings.dailyNew;
-      $('study-langs').querySelectorAll('input').forEach(i => {
-        i.checked = app.settings.studyLangs.includes(i.value);
-      });
-      renderVoices();
-      renderStorageStatus();
+    let pt = null; // 레벨 테스트 진행 상태 { mode, track, questions, index, answers }
+
+    function showOnboarding(view) {
+      document.body.classList.add('onboarding');
+      document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-onboard'));
+      $('ob-welcome').hidden = view !== 'welcome';
+      $('ob-test').hidden = view !== 'test';
+      $('ob-result').hidden = view !== 'result';
+      window.scrollTo(0, 0);
+    }
+    function exitOnboarding() {
+      document.body.classList.remove('onboarding');
+      pt = null;
     }
 
-    function renderStorageStatus() {
-      const kb = Math.round(JSON.stringify(app).length / 1024 * 10) / 10;
-      $('storage-status').textContent = `문장 ${app.sentences.length}개 · 약 ${kb} KB 사용`;
+    function trackItems(lang) {
+      return TRACKS.map(t => ({
+        value: t,
+        label: TRACK_NAMES[t] + (trackAvailable(lang, t) ? '' : ' (준비 중)'),
+        disabled: !trackAvailable(lang, t)
+      }));
     }
 
-    // --- API 키 ---
-    $('api-key-toggle').addEventListener('click', () => {
-      const input = $('api-key');
-      const show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      $('api-key-toggle').textContent = show ? '숨기기' : '보기';
-    });
-    $('api-key-save').addEventListener('click', () => {
-      app.settings.apiKey = $('api-key').value.trim();
-      if (saveData()) toast(app.settings.apiKey ? '키를 저장했습니다.' : '키를 지웠습니다.');
-      renderSettings();
-    });
+    function renderWelcome() {
+      const first = TRACKS.find(t => trackAvailable('en', t)) || 'business';
+      buildChips('ob-track', trackItems('en'), 'radio', 'ob-track', [first]);
+      showOnboarding('welcome');
+    }
 
-    // --- 하루 새 문장 수 ---
-    $('daily-new').addEventListener('change', () => {
-      let n = parseInt($('daily-new').value, 10);
-      if (!(n >= 1)) n = 1;
-      if (n > 100) n = 100;
-      app.settings.dailyNew = n;
-      $('daily-new').value = n;
-      if (saveData()) toast(`하루 새 문장 ${n}개로 바꿨습니다.`);
-    });
+    function startPlacement(mode) {
+      const lang = 'en';
+      const qs = PLACEMENT[lang] || [];
+      if (!qs.length) { alert('레벨 테스트 문제를 불러오지 못했습니다.'); return; }
+      const track = mode === 'retest' ? app.profile.track : (checkedValues('ob-track')[0] || 'business');
+      pt = { mode, lang, track, questions: qs, index: 0, answers: [] };
+      $('pt-cancel').textContent = mode === 'retest' ? '취소' : '← 처음으로';
+      showOnboarding('test');
+      showPlacementQuestion();
+    }
 
-    // --- 학습할 언어 ---
-    buildChips('study-langs', LANG_NAMES, 'checkbox', 'study-lang', app.settings.studyLangs);
-    $('study-langs').addEventListener('change', e => {
-      const langs = checkedValues('study-langs');
-      if (!langs.length) {
-        e.target.checked = true;
-        toast('언어를 하나 이상 켜 두세요.');
-        return;
-      }
-      app.settings.studyLangs = LANGS.filter(l => langs.includes(l));
-      saveData();
-    });
-
-    // --- 음성 ---
-    function renderVoices() {
-      const box = $('voice-list');
+    function showPlacementQuestion() {
+      const q = pt.questions[pt.index];
+      $('pt-progress').textContent = `${pt.index + 1} / ${pt.questions.length}`;
+      $('pt-bar').style.width = (pt.index / pt.questions.length * 100) + '%';
+      $('pt-situation').textContent = q.situation;
+      $('pt-question').innerHTML = escapeHtml(q.question).replace('____', '<span class="blank">＿＿＿</span>');
+      const box = $('pt-choices');
       box.innerHTML = '';
-      if (!hasSpeech) {
-        box.innerHTML = '<p class="sub">이 브라우저는 음성 기능을 지원하지 않습니다.</p>';
-        return;
-      }
-      LANGS.forEach(lang => {
-        const list = voicesFor(lang);
-        const row = document.createElement('div');
-        row.className = 'voice-row';
-
-        const name = document.createElement('div');
-        name.className = 'name';
-        name.textContent = `${LANG_NAMES[lang]} (${SPEECH_LANG[lang]})`;
-
-        const line = document.createElement('div');
-        line.className = 'row';
-        const select = document.createElement('select');
-        select.add(new Option('기본 음성 (자동)', ''));
-        list.forEach(v => select.add(new Option(`${v.name} (${v.lang})`, v.name)));
-        // 저장된 목소리가 이 기기에 없으면 기본으로 보인다
-        select.value = list.some(v => v.name === app.settings.voices[lang]) ? app.settings.voices[lang] : '';
-        select.addEventListener('change', () => {
-          app.settings.voices[lang] = select.value;
-          saveData();
-          speak(VOICE_SAMPLES[lang], lang);
-        });
-        const play = document.createElement('button');
-        play.type = 'button';
-        play.className = 'btn-small';
-        play.textContent = '▶';
-        play.setAttribute('aria-label', `${LANG_NAMES[lang]} 음성 들어 보기`);
-        play.addEventListener('click', () => speak(VOICE_SAMPLES[lang], lang));
-        line.append(select, play);
-
-        row.append(name, line);
-        if (!list.length) {
-          const warn = document.createElement('p');
-          warn.className = 'sub';
-          warn.textContent = `이 기기에서 ${LANG_NAMES[lang]} 목소리를 찾지 못했습니다. 기기 설정에서 음성을 추가하면 나옵니다.`;
-          row.appendChild(warn);
-        }
-        box.appendChild(row);
+      q.choices.forEach((c, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'choice-btn';
+        b.innerHTML = `<b>${'ABCD'[i]}</b>${escapeHtml(c)}`;
+        b.addEventListener('click', () => answerPlacement(i));
+        box.appendChild(b);
       });
-    }
-    // 목소리 목록은 늦게 도착하는 경우가 많아서, 도착하면 다시 그린다
-    if (hasSpeech) {
-      speechSynthesis.addEventListener('voiceschanged', () => {
-        if ($('screen-settings').classList.contains('active')) renderVoices();
-      });
+      window.scrollTo(0, 0);
     }
 
-    // --- 백업 내보내기 ---
-    $('backup-export').addEventListener('click', () => {
-      const data = JSON.parse(JSON.stringify(app));
-      data.settings.apiKey = ''; // 키는 빼고 내보낸다
-      data.type = 'bitelang-backup';
-      data.exportedAt = today();
-      downloadJson(data, `bitelang-backup-${today()}.json`);
-      toast(`문장 ${app.sentences.length}개를 백업했습니다.`);
-    });
+    function answerPlacement(choice) { // choice: 보기 번호, -1은 모르겠어요
+      if (!pt) return;
+      pt.answers[pt.index] = choice;
+      pt.index += 1;
+      if (pt.index < pt.questions.length) showPlacementQuestion();
+      else showPlacementResult();
+    }
 
-    // --- 백업 불러오기 ---
-    $('backup-import').addEventListener('click', () => $('backup-file').click());
-    $('backup-file').addEventListener('change', async () => {
-      const file = $('backup-file').files[0];
-      $('backup-file').value = ''; // 같은 파일을 다시 고를 수 있게
-      if (!file) return;
+    // 배정 규칙 (CURRICULUM.md)
+    function assignLevel(score) {
+      if (score.intermediate >= 5 && score.advanced >= 4) return 'advanced';
+      if (score.beginner >= 5 && score.intermediate >= 4) return 'intermediate';
+      return 'beginner';
+    }
 
-      const data = await readJsonFile(file);
-      if (!data) {
-        alert('파일을 읽지 못했습니다. bitelang 백업 파일(.json)인지 확인해 주세요.');
-        return;
-      }
-      if (data.type === 'bitelang-pack') {
-        alert('문장 팩 파일입니다. 아래 [문장 팩 가져오기]를 써 주세요.');
-        return;
-      }
-      if (!Array.isArray(data.sentences) || !data.settings) {
-        alert('bitelang 백업 파일이 아닙니다.');
-        return;
-      }
-
-      const restored = data.sentences.map(restoreSentence).filter(Boolean);
-      const bad = data.sentences.length - restored.length;
-      const mode = document.querySelector('input[name="import-mode"]:checked').value;
-
-      if (mode === 'overwrite') {
-        const ok = confirm(
-          `지금 기기의 문장 ${app.sentences.length}개와 학습 기록이 지워지고,\n` +
-          `백업의 문장 ${restored.length}개로 바뀝니다. 계속할까요?`
-        );
-        if (!ok) return;
-        // id가 겹치면 새로 붙인다
-        const ids = new Set();
-        restored.forEach(s => {
-          if (ids.has(s.id)) s.id = newId();
-          ids.add(s.id);
-        });
-        const lastIdx = parseInt((data.progress || {}).lastCardIndex, 10);
-        app = {
-          version: 1,
-          settings: { ...cleanSettings(data.settings), apiKey: app.settings.apiKey }, // 키는 지금 것 유지
-          sentences: restored,
-          progress: { lastCardIndex: lastIdx >= 0 ? lastIdx : 0 }
-        };
-        if (!saveData()) return;
-        alert(`덮어쓰기 완료: 문장 ${restored.length}개` + (bad ? `\n(잘못된 문장 ${bad}개는 건너뜀)` : ''));
-      } else {
-        // 합치기: 지금 있는 문장(같은 id 또는 같은 문장)은 그대로 두고 없는 것만 추가
-        const ids = new Set(app.sentences.map(s => s.id));
-        const keys = new Set(app.sentences.map(sentenceKey));
-        let added = 0, dup = 0;
-        restored.forEach(s => {
-          if (ids.has(s.id) || keys.has(sentenceKey(s))) { dup++; return; }
-          ids.add(s.id);
-          keys.add(sentenceKey(s));
-          app.sentences.push(s);
-          added++;
-        });
-        if (!saveData()) return;
-        alert(
-          `합치기 완료: 새 문장 ${added}개 추가` +
-          (dup ? `\n이미 있는 문장 ${dup}개는 그대로 둠` : '') +
-          (bad ? `\n잘못된 문장 ${bad}개는 건너뜀` : '')
-        );
-      }
-      renderSettings();
-    });
-
-    // --- 문장 팩 내보내기 ---
-    buildChips('pack-langs', LANG_NAMES, 'checkbox', 'pack-lang', LANGS);
-    buildChips('pack-cats', CATEGORY_NAMES, 'checkbox', 'pack-cat', CATEGORIES);
-    $('pack-export').addEventListener('click', () => {
-      const langs = checkedValues('pack-langs');
-      const cats = checkedValues('pack-cats');
-      if (!langs.length || !cats.length) {
-        alert('언어와 카테고리를 하나 이상 골라 주세요.');
-        return;
-      }
-      const list = app.sentences
-        .filter(s => langs.includes(s.lang) && cats.includes(s.category))
-        .map(cleanContent) // 학습 기록은 빼고 내용만
-        .filter(Boolean);
-      if (!list.length) {
-        alert('고른 조건에 맞는 문장이 없습니다.');
-        return;
-      }
-      downloadJson(
-        { type: 'bitelang-pack', version: 1, exportedAt: today(), sentences: list },
-        `bitelang-pack-${today()}.json`
-      );
-      toast(`문장 ${list.length}개를 내보냈습니다.`);
-    });
-
-    // --- 문장 팩 가져오기 ---
-    $('pack-import').addEventListener('click', () => $('pack-file').click());
-    $('pack-file').addEventListener('change', async () => {
-      const file = $('pack-file').files[0];
-      $('pack-file').value = '';
-      if (!file) return;
-
-      const data = await readJsonFile(file);
-      if (!data || !Array.isArray(data.sentences)) {
-        alert('문장 팩 파일이 아닙니다. 파일을 다시 확인해 주세요.');
-        return;
-      }
-      const keys = new Set(app.sentences.map(sentenceKey));
-      let added = 0, dup = 0, bad = 0;
-      data.sentences.forEach(raw => {
-        const c = cleanContent(raw);
-        if (!c) { bad++; return; }
-        if (keys.has(sentenceKey(c))) { dup++; return; }
-        keys.add(sentenceKey(c));
-        app.sentences.push(makeNewSentence(c)); // 새 문장으로 추가
-        added++;
+    function showPlacementResult() {
+      const score = { beginner: 0, intermediate: 0, advanced: 0 };
+      const total = { beginner: 0, intermediate: 0, advanced: 0 };
+      const wrong = [];
+      pt.questions.forEach((q, i) => {
+        total[q.level] += 1;
+        if (pt.answers[i] === q.answer) score[q.level] += 1;
+        else wrong.push(q);
       });
+      const assigned = assignLevel(score);
+      pt.score = score;
+      pt.assigned = assigned;
+
+      $('pr-level').textContent = LEVEL_NAMES[assigned];
+      $('pr-score').textContent =
+        `초급 ${score.beginner}/${total.beginner} · 중급 ${score.intermediate}/${total.intermediate} · 고급 ${score.advanced}/${total.advanced}`;
+
+      const ul = $('pr-wrong');
+      ul.innerHTML = '';
+      wrong.forEach(q => {
+        const li = document.createElement('li');
+        const filled = escapeHtml(q.question).replace('____', `<mark>${escapeHtml(q.choices[q.answer])}</mark>`);
+        li.innerHTML = `${filled}<br><span class="sub">${escapeHtml(q.explain)}</span>`;
+        ul.appendChild(li);
+      });
+      $('pr-wrong-box').hidden = wrong.length === 0;
+
+      // 준비된 레벨만 고를 수 있다
+      const items = LEVELS.map(l => ({
+        value: l,
+        label: LEVEL_NAMES[l] + (hasContent(pt.lang, pt.track, l) ? '' : ' (준비 중)'),
+        disabled: !hasContent(pt.lang, pt.track, l)
+      }));
+      let pick = assigned;
+      if (!hasContent(pt.lang, pt.track, pick)) {
+        const lower = LEVELS.slice(0, LEVELS.indexOf(assigned) + 1).reverse().find(l => hasContent(pt.lang, pt.track, l));
+        pick = lower || LEVELS.find(l => hasContent(pt.lang, pt.track, l)) || 'beginner';
+      }
+      buildChips('pr-levels', items, 'radio', 'pr-level', [pick]);
+      $('pr-note').textContent = pick !== assigned
+        ? `추천 레벨(${LEVEL_NAMES[assigned]}) 과정은 아직 준비 중이라 ${LEVEL_NAMES[pick]}으로 시작합니다. 준비되면 설정 → 레벨 테스트 다시 보기로 바꿀 수 있어요.`
+        : '한 단계 위나 아래로 바꿔서 시작해도 됩니다.';
+      showOnboarding('result');
+    }
+
+    function startCourse(track, level, placement) {
+      app.profile = { lang: 'en', track, level, placement };
+      ensureCourse(courseKey(app.profile));
       if (!saveData()) return;
-      alert(
-        `새 문장 ${added}개를 추가했습니다.` +
-        (dup ? `\n이미 있는 문장 ${dup}개는 건너뜀` : '') +
-        (bad ? `\n잘못된 문장 ${bad}개는 건너뜀` : '')
-      );
-      renderSettings();
+      exitOnboarding();
+      showTab('home');
+      toast(`${courseName(app.profile)} 과정을 시작합니다!`);
+    }
+
+    $('ob-start-test').addEventListener('click', () => startPlacement('first'));
+    $('ob-skip-test').addEventListener('click', () => {
+      const track = checkedValues('ob-track')[0] || 'business';
+      const level = LEVELS.find(l => hasContent('en', track, l)) || 'beginner';
+      startCourse(track, level, null);
+    });
+    $('pt-dontknow').addEventListener('click', () => answerPlacement(-1));
+    $('pt-cancel').addEventListener('click', () => {
+      if (!pt) return;
+      if (pt.index > 0 && !confirm('레벨 테스트를 그만할까요? 푼 문제는 저장되지 않습니다.')) return;
+      if (pt.mode === 'retest') { exitOnboarding(); showTab('settings'); }
+      else { pt = null; renderWelcome(); }
+    });
+    $('pr-start').addEventListener('click', () => {
+      const level = checkedValues('pr-levels')[0];
+      if (!level) { toast('시작할 레벨을 골라 주세요.'); return; }
+      startCourse(pt.track, level, { date: today(), score: pt.score });
     });
 
     // =========================================================
-    // 6. 문장 만들기 탭 (Gemini API)
+    // 6. 홈 탭 (오늘의 플랜: ① 복습 → ② 오늘의 Day)
     // =========================================================
-    const GEMINI_MODEL = 'gemini-3.1-flash-lite'; // 확인 필요: 모델 이름이 바뀌면 여기만 고친다
-    const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/'; // 확인 필요
-    const GEMINI_TIMEOUT_MS = 60000; // 60초 넘게 답이 없으면 포기
+    function renderHome() {
+      if (!app.profile) return;
+      const days = currentDays();
+      const cs = currentCourseState();
+      const doneCount = Object.keys(cs.completed).length;
+      const next = firstIncomplete(cs, days);
+      $('home-course').textContent = courseName(app.profile);
+      $('home-day').textContent = days.length && !next ? '과정 완료 🎉' : `Day ${next || 1} / ${DAYS_PER_LEVEL}`;
+      $('home-bar').style.width = (doneCount / DAYS_PER_LEVEL * 100) + '%';
+      $('home-progress-msg').textContent = `${doneCount}일 완료 · ${cs.startedAt} 시작`;
 
-    const LANG_RULES = {
-      en: { rule: '', reading: '빈 문자열' },
-      zh: { rule: '간체자, 보통화', reading: '성조 표시가 있는 병음' },
-      ja: { rule: '비즈니스 존댓말(です・ます체, 필요하면 경어)', reading: '문장 전체를 히라가나로' }
-    };
+      // ① 복습
+      const due = reviewQueue().length;
+      $('home-review-title').textContent = due ? '① 복습' : '① 복습 ✅';
+      $('home-review-msg').textContent = due
+        ? `오늘 복습할 문장이 ${due}개 있습니다. 복습부터 하고 새 문장으로 넘어가요.`
+        : '오늘 복습할 문장이 없습니다.';
+      $('home-go-review').hidden = due === 0;
 
-    // CLAUDE.md의 프롬프트 템플릿
-    function buildPrompt({ lang, category, topic, level }) {
-      const langName = LANG_NAMES[lang];
-      const r = LANG_RULES[lang];
-      const lines = [
-        `너는 한국인 직장인을 위한 비즈니스 ${langName} 코치야.`,
-        `카테고리: ${CATEGORY_NAMES[category]}, 주제: ${topic}, 난이도: ${LEVEL_NAMES[level]}`,
-        `실제 업무/면접에서 바로 쓸 수 있는 자연스러운 ${langName} 문장 10개를 만들어.`
-      ];
-      if (r.rule) lines.push(r.rule);
-      lines.push(
-        '각 문장마다 다음을 포함해:',
-        `- text: ${langName} 문장`,
-        `- reading: 발음 표기 (${r.reading})`,
-        '- ko: 자연스러운 한국어 뜻',
-        '- keyPhrase: 외울 핵심 표현 (text 안에 글자 그대로 들어 있는 짧은 구절)',
-        '- altAnswers: keyPhrase와 같은 뜻으로 인정할 다른 표기 (축약형, 일본어는 히라가나 표기 등, 없으면 빈 배열)',
-        '- tip: 한 줄 사용 팁 (한국어)',
-        'JSON 배열만 출력해.'
-      );
-      return lines.join('\n');
-    }
+      // ② 오늘의 새 문장
+      const noContent = days.length === 0;
+      $('home-nocontent').hidden = !noContent;
+      $('home-today-card').hidden = noContent;
+      if (noContent) return;
 
-    // 오류 코드를 쉬운 한국어로
-    function geminiErrorMessage(status, body) {
-      const msg = (body && body.error && body.error.message) || '';
-      if (status === 400 && /api key/i.test(msg)) return 'API 키가 올바르지 않습니다. 설정에서 키를 다시 확인해 주세요.';
-      if (status === 401 || status === 403) return 'API 키를 쓸 수 없습니다. 설정에서 키를 다시 확인해 주세요.';
-      if (status === 404) return `모델(${GEMINI_MODEL})을 찾지 못했습니다. 모델 이름이 바뀌었을 수 있습니다.`;
-      if (status === 429) return '사용 한도를 넘었습니다. 잠시 뒤(길면 내일) 다시 시도해 주세요.';
-      if (status >= 500) return 'Gemini 서버가 바쁩니다. 잠시 후 다시 시도해 주세요.';
-      return `요청에 실패했습니다 (${status}). ${msg}`;
-    }
-
-    // Gemini에 요청하고 답 글자를 돌려준다. 실패하면 쉬운 메시지로 오류를 던진다.
-    async function callGemini(prompt) {
-      if (!navigator.onLine) throw new Error('인터넷에 연결되어 있지 않습니다. 연결을 확인해 주세요.');
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), GEMINI_TIMEOUT_MS);
-      let res;
-      try {
-        res = await fetch(GEMINI_URL + GEMINI_MODEL + ':generateContent', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': app.settings.apiKey
-          },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json' }
-          }),
-          signal: ctrl.signal
-        });
-      } catch (e) {
-        throw new Error(e.name === 'AbortError'
-          ? '응답이 너무 오래 걸립니다. 잠시 후 다시 시도해 주세요.'
-          : '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.');
-      } finally {
-        clearTimeout(timer);
-      }
-
-      let body = null;
-      try { body = await res.json(); } catch (e) { /* 빈 응답 */ }
-      if (!res.ok) throw new Error(geminiErrorMessage(res.status, body));
-
-      const parts = (body && body.candidates && body.candidates[0] &&
-        body.candidates[0].content && body.candidates[0].content.parts) || [];
-      const text = parts
-        .filter(p => !p.thought && typeof p.text === 'string')
-        .map(p => p.text)
-        .join('');
-      if (!text) throw new Error('AI가 답을 주지 않았습니다. 주제를 바꿔 다시 시도해 주세요.');
-      return text;
-    }
-
-    // AI 답에서 JSON 배열을 꺼낸다. 실패하면 null.
-    function parseGeminiJson(text) {
-      let t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-      let data = null;
-      try {
-        data = JSON.parse(t);
-      } catch (e) {
-        const s = t.indexOf('['), end = t.lastIndexOf(']');
-        if (s >= 0 && end > s) {
-          try { data = JSON.parse(t.slice(s, end + 1)); } catch (e2) { return null; }
+      $('home-early').hidden = true;
+      $('home-go-today').hidden = true;
+      $('home-today-sub').textContent = '';
+      if (!next) {
+        // 20일 모두 완료 → 수료 테스트 / 다음 레벨
+        const fin = cs.tests.final;
+        const lvl = LEVEL_NAMES[app.profile.level];
+        $('home-go-today').hidden = false;
+        if (!fin || !fin.passed) {
+          $('home-today-title').textContent = '② 🎓 수료 테스트';
+          $('home-today-topic').textContent = `${DAYS_PER_LEVEL}일 과정을 모두 마쳤습니다! 배운 문장에서 20문제, 80% 이상이면 수료입니다.`;
+          $('home-today-sub').textContent = fin ? `지난 점수: ${fin.right} / ${fin.total} (${fin.date})` : '';
+          $('home-go-today').textContent = fin ? '수료 테스트 다시 보기' : '수료 테스트 시작';
+        } else {
+          const nl = nextLevel();
+          $('home-today-title').textContent = '② 🎉 수료 완료';
+          $('home-today-topic').textContent = `${lvl} 과정을 수료했습니다! (${fin.right} / ${fin.total})`;
+          if (nl && hasContent(app.profile.lang, app.profile.track, nl)) {
+            $('home-go-today').textContent = `${LEVEL_NAMES[nl]} 과정 시작`;
+          } else {
+            $('home-go-today').hidden = true;
+            $('home-today-sub').textContent = nl
+              ? `${LEVEL_NAMES[nl]} 과정은 준비 중입니다. 그동안 복습과 라디오로 실력을 다져요.`
+              : '최고 레벨을 마쳤습니다! 설정에서 다른 목표에도 도전해 보세요.';
+          }
         }
+      } else if (isDayOpen(cs, days, next)) {
+        const d = days[next - 1];
+        $('home-today-title').textContent = '② 오늘의 새 문장';
+        $('home-today-topic').textContent = `Day ${d.day} · ${d.title}`;
+        $('home-today-sub').textContent = '카드로 5문장 익히기 → 확인 퀴즈 5문제';
+        $('home-go-today').hidden = false;
+        $('home-go-today').textContent = due ? '복습은 나중에, 학습 시작' : '학습 시작';
+      } else {
+        const d = days[next - 1];
+        $('home-today-title').textContent = '② 오늘의 새 문장 ✅';
+        $('home-today-topic').textContent = '오늘 학습 완료! 수고했어요 👏';
+        $('home-today-sub').textContent = `다음: Day ${d.day} · ${d.title} (내일 열림)`;
+        $('home-early').hidden = false;
       }
-      if (Array.isArray(data)) return data;
-      if (data && Array.isArray(data.sentences)) return data.sentences;
-      return null;
+
+      // ③ 주간 점검: 가장 최근에 끝낸 주의 점검을 아직 안 봤으면 보여 준다
+      const lastWeek = [4, 3, 2, 1].find(w => weekDone(cs, days, w));
+      const showTest = lastWeek && !cs.tests[`week${lastWeek}`];
+      $('home-test-card').hidden = !showTest;
+      if (showTest) {
+        $('home-test-title').textContent = `③ ${lastWeek}주 점검`;
+        $('home-test-msg').textContent = `${lastWeek}주에 배운 25문장에서 10문제를 풀어 봐요.`;
+        $('home-test-btn').onclick = () => startTest('week', lastWeek);
+      }
     }
 
-    // 규칙에 맞지 않는 항목은 버린다
-    function validateItems(list, meta) {
-      const out = [];
-      const seen = new Set();
-      list.forEach(item => {
-        if (!item || typeof item !== 'object') return;
-        if (!Array.isArray(item.altAnswers)) return;          // altAnswers가 배열이 아니면 버림
-        const c = cleanContent({ ...item, ...meta });          // keyPhrase가 text 안에 없으면 버림
-        if (!c) return;
-        if (meta.lang === 'en') c.reading = '';
-        if (seen.has(c.text)) return;                          // 같은 문장 두 번 나오면 하나만
-        seen.add(c.text);
-        out.push(c);
-      });
-      return out;
+    // 한 주(5일)를 모두 완료했는지
+    function weekDone(cs, days, w) {
+      const list = days.filter(d => d.week === w);
+      return list.length > 0 && list.every(d => cs.completed[d.day]);
     }
-
-    // --- 화면 상태 ---
-    let creating = false;
-    let createResults = [];   // { content, checked, status: 'new' | 'saved' | 'exists' }
-    let createDropped = 0;
-
-    buildChips('create-cat', CATEGORY_NAMES, 'radio', 'create-cat', ['business']);
-    buildChips('create-level', LEVEL_NAMES, 'radio', 'create-level', ['intermediate']);
-
-    function renderCreate() {
-      const hasKey = !!app.settings.apiKey;
-      $('create-nokey').hidden = hasKey;
-      $('create-btn').disabled = !hasKey || creating;
-      // 언어는 설정에서 켜 둔 것만 보여 준다
-      const cur = checkedValues('create-lang')[0];
-      const names = {};
-      app.settings.studyLangs.forEach(l => { names[l] = LANG_NAMES[l]; });
-      const sel = app.settings.studyLangs.includes(cur) ? cur : app.settings.studyLangs[0];
-      buildChips('create-lang', names, 'radio', 'create-lang', [sel]);
+    function nextLevel() {
+      return LEVELS[LEVELS.indexOf(app.profile.level) + 1] || null;
     }
-
-    function setLoading(on) {
-      creating = on;
-      $('create-loading').hidden = !on;
-      $('create-btn').disabled = on || !app.settings.apiKey;
-      $('create-btn').textContent = on ? '만드는 중…' : '✨ 문장 10개 만들기';
-    }
-
-    function showCreateError(msg) {
-      $('create-error-msg').textContent = msg;
-      $('create-error').hidden = !msg;
-    }
-
-    async function generate() {
-      if (creating) return;
-      if (!app.settings.apiKey) { renderCreate(); return; }
-      const lang = checkedValues('create-lang')[0];
-      const category = checkedValues('create-cat')[0];
-      const level = checkedValues('create-level')[0];
-      const topic = $('create-topic').value.trim();
-      if (!topic) {
-        toast('주제를 입력해 주세요.');
-        $('create-topic').focus();
+    function startNextLevel() {
+      const nl = nextLevel();
+      if (!nl || !hasContent(app.profile.lang, app.profile.track, nl)) {
+        toast('다음 레벨 과정은 준비 중입니다.');
         return;
       }
-      const unsaved = createResults.filter(r => r.checked && r.status === 'new').length;
-      if (unsaved && !confirm(`체크한 문장 ${unsaved}개가 아직 저장되지 않았습니다. 새로 만들까요?`)) return;
-
-      $('create-topic').blur(); // 폰 키보드 닫기
-      const meta = { lang, category, topic, level };
-      showCreateError('');
-      setLoading(true);
-      try {
-        const text = await callGemini(buildPrompt(meta));
-        const list = parseGeminiJson(text);
-        if (!list) throw new Error('AI 답을 읽지 못했습니다. 다시 시도해 주세요.');
-        const valid = validateItems(list, meta);
-        if (!valid.length) throw new Error('쓸 수 있는 문장이 없었습니다. 다시 시도해 주세요.');
-
-        const keys = new Set(app.sentences.map(sentenceKey));
-        createResults = valid.map(c => ({
-          content: c,
-          checked: false,
-          status: keys.has(sentenceKey(c)) ? 'exists' : 'new'
-        }));
-        createDropped = list.length - valid.length;
-        renderResults();
-        $('create-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } catch (e) {
-        console.error(e);
-        showCreateError(e.message || '알 수 없는 오류가 났습니다. 다시 시도해 주세요.');
-      } finally {
-        setLoading(false);
-      }
+      app.profile = { ...app.profile, level: nl };
+      ensureCourse(courseKey(app.profile));
+      if (!saveData()) return;
+      viewer = null;
+      showTab('home');
+      toast(`${courseName(app.profile)} 과정을 시작합니다!`);
     }
-
-    function renderResults() {
-      const box = $('create-results');
-      box.innerHTML = '';
-      if (!createResults.length) { updateSaveBar(); return; }
-
-      const info = document.createElement('p');
-      info.className = 'sub';
-      info.textContent = `${createResults.length}개가 만들어졌습니다.` +
-        (createDropped ? ` (형식이 맞지 않는 ${createDropped}개는 뺐습니다)` : '') +
-        ' 마음에 드는 문장을 체크하세요.';
-      box.appendChild(info);
-
-      const bar = document.createElement('div');
-      bar.className = 'toolbar';
-      const all = document.createElement('button');
-      all.type = 'button'; all.className = 'btn-small'; all.textContent = '전체 선택';
-      const none = document.createElement('button');
-      none.type = 'button'; none.className = 'btn-small'; none.textContent = '전체 해제';
-      all.addEventListener('click', () => setAllChecked(true));
-      none.addEventListener('click', () => setAllChecked(false));
-      bar.append(all, none);
-      box.appendChild(bar);
-
-      createResults.forEach(r => {
-        const c = r.content;
-        const done = r.status !== 'new';
-        const card = document.createElement('label');
-        card.className = 'card result-card' + (r.checked ? ' checked' : '') + (done ? ' done' : '');
-        card.innerHTML = `
-          <input type="checkbox" ${r.checked ? 'checked' : ''} ${done ? 'disabled' : ''}>
-          <div class="result-body">
-            <p class="fl-text">${highlight(c.text, c.keyPhrase)}</p>
-            ${c.reading ? `<p class="fl-reading">${escapeHtml(c.reading)}</p>` : ''}
-            <p class="fl-ko">${escapeHtml(c.ko)}</p>
-            ${c.tip ? `<p class="fl-tip">💡 ${escapeHtml(c.tip)}</p>` : ''}
-            <div class="result-actions">
-              <span class="badge">${r.status === 'saved' ? '✅ 저장됨' : r.status === 'exists' ? '이미 내 문장에 있음' : ''}</span>
-              <button type="button" class="btn-small">🔊 듣기</button>
-            </div>
-          </div>`;
-        const cb = card.querySelector('input');
-        cb.addEventListener('change', () => {
-          r.checked = cb.checked;
-          card.classList.toggle('checked', cb.checked);
-          updateSaveBar();
-        });
-        card.querySelector('button').addEventListener('click', e => {
-          e.preventDefault(); // 듣기 버튼을 눌러도 체크가 바뀌지 않게
-          speak(c.text, c.lang);
-        });
-        box.appendChild(card);
-      });
-      updateSaveBar();
-    }
-
-    function setAllChecked(on) {
-      createResults.forEach(r => { if (r.status === 'new') r.checked = on; });
-      renderResults();
-    }
-
-    function updateSaveBar() {
-      const selectable = createResults.filter(r => r.status === 'new').length;
-      const n = createResults.filter(r => r.status === 'new' && r.checked).length;
-      $('create-savebar').hidden = selectable === 0;
-      $('create-save').textContent = `선택한 ${n}개 저장`;
-      $('create-save').disabled = n === 0;
-    }
-
-    $('create-save').addEventListener('click', () => {
-      const keys = new Set(app.sentences.map(sentenceKey));
-      const picked = createResults.filter(r => r.status === 'new' && r.checked);
-      const toAdd = [];
-      picked.forEach(r => {
-        if (keys.has(sentenceKey(r.content))) { r.status = 'exists'; r.checked = false; return; }
-        keys.add(sentenceKey(r.content));
-        toAdd.push({ r, sentence: makeNewSentence(r.content) });
-      });
-      const before = app.sentences.length;
-      toAdd.forEach(x => app.sentences.push(x.sentence));
-      if (!saveData()) {
-        app.sentences.length = before; // 저장 실패하면 되돌린다
-        return;
-      }
-      toAdd.forEach(x => { x.r.status = 'saved'; x.r.checked = false; });
-      renderResults();
-      toast(`문장 ${toAdd.length}개를 저장했습니다. 학습 탭에서 볼 수 있어요.`);
+    $('home-go-review').addEventListener('click', () => {
+      showTab('review');
+      if (!quiz) startQuiz();
     });
-
-    $('create-form').addEventListener('submit', e => {
-      e.preventDefault();
-      generate();
+    $('home-go-today').addEventListener('click', () => {
+      const cs = currentCourseState();
+      const next = firstIncomplete(cs, currentDays());
+      if (next) openDay(next);
+      else if (!(cs.tests.final && cs.tests.final.passed)) startTest('final');
+      else startNextLevel();
     });
-    $('create-retry').addEventListener('click', generate);
-    $('go-settings').addEventListener('click', () => showTab('settings'));
+    $('home-early').addEventListener('click', () => {
+      const cs = currentCourseState();
+      const next = firstIncomplete(cs, currentDays());
+      if (!next) return;
+      cs.nextOpenDate = today();
+      saveData();
+      openDay(next);
+    });
 
     // =========================================================
-    // 7. 학습 탭 (카드 + 음성 + 라디오 모드)
+    // 7. 과정 탭 (Day 목록 + 카드 학습 + 라디오)
     // =========================================================
     const RADIO_PAUSE = { afterForeign: 2000, afterKorean: 1000, afterRepeat: 3000 }; // 밀리초
-    let studyIndex = Number.isInteger(app.progress.lastCardIndex) ? app.progress.lastCardIndex : 0;
+    let viewer = null; // 카드 학습 중이면 { title, list, index, deletable, day, scope }
     let flipped = false;
     let radioOn = false;
     let radioToken = 0;
 
-    // 필터에 맞는 문장 목록
-    function studyList() {
-      const fl = checkedValues('study-filter-lang')[0] || 'all';
-      const fc = checkedValues('study-filter-cat')[0] || 'all';
-      return app.sentences.filter(s =>
-        app.settings.studyLangs.includes(s.lang) &&
-        (fl === 'all' || s.lang === fl) &&
-        (fc === 'all' || s.category === fc));
+    function renderCourse() {
+      $('course-list-view').hidden = !!viewer;
+      $('study-view').hidden = !viewer;
+      if (viewer) renderCard();
+      else renderDayList();
     }
 
-    function renderStudy() {
-      // 언어 필터는 설정에서 켠 언어만
-      const curLang = checkedValues('study-filter-lang')[0] || 'all';
-      const langNames = { all: '전체' };
-      app.settings.studyLangs.forEach(l => { langNames[l] = LANG_NAMES[l]; });
-      buildChips('study-filter-lang', langNames, 'radio', 'study-filter-lang',
-        [langNames[curLang] ? curLang : 'all']);
-      if (!$('study-filter-cat').children.length) {
-        buildChips('study-filter-cat', { all: '전체', ...CATEGORY_NAMES }, 'radio', 'study-filter-cat', ['all']);
+    function renderDayList() {
+      if (!app.profile) return;
+      const days = currentDays();
+      const cs = currentCourseState();
+      const doneCount = Object.keys(cs.completed).length;
+      $('course-title').textContent = courseName(app.profile);
+      $('course-sub').textContent = `${doneCount} / ${DAYS_PER_LEVEL}일 완료`;
+      $('course-bar').style.width = (doneCount / DAYS_PER_LEVEL * 100) + '%';
+
+      const box = $('course-days');
+      box.innerHTML = '';
+      if (!days.length) {
+        box.innerHTML = '<p class="sub">이 과정의 문장은 아직 준비 중입니다.</p>';
       }
-      $('rate-chips').querySelectorAll('input').forEach(i => {
-        i.checked = Math.abs(Number(i.value) - app.settings.rate) < 0.01;
+      const next = firstIncomplete(cs, days);
+      let lastWeek = 0;
+      days.forEach(d => {
+        if (d.week !== lastWeek) {
+          lastWeek = d.week;
+          const h = document.createElement('p');
+          h.className = 'week-title';
+          h.textContent = `${d.week}주 · ${d.weekTitle}`;
+          box.appendChild(h);
+        }
+        const done = !!cs.completed[d.day];
+        const open = isDayOpen(cs, days, d.day);
+        const tomorrow = !open && d.day === next; // 다음 차례지만 내일 열림
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'day-row' + (d.day === next && open ? ' current' : '');
+        b.disabled = !open;
+        b.innerHTML = `<span class="icon">${done ? '✅' : open ? '▶' : '🔒'}</span>` +
+          `<span class="dnum">Day ${d.day}</span><span class="dtitle">${escapeHtml(d.title)}` +
+          `${tomorrow ? ' <span class="sub">(내일 열림)</span>' : ''}</span>`;
+        if (open) b.addEventListener('click', () => openDay(d.day));
+        box.appendChild(b);
+
+        // 주의 마지막 날 뒤에 주간 점검, 마지막 Day 뒤에 수료 테스트
+        if (d.day % 5 === 0) box.appendChild(testRow('week', d.week, cs, days));
+        if (d.day === days.length) box.appendChild(testRow('final', 0, cs, days));
       });
-      renderCard();
+
+      $('course-my').hidden = app.mySentences.length === 0;
+      $('course-my-label').textContent = `내 문장 ${app.mySentences.length}개`;
     }
+
+    // 과정 목록의 점검/수료 테스트 줄
+    function testRow(kind, week, cs, days) {
+      const t = kind === 'final' ? cs.tests.final : cs.tests[`week${week}`];
+      const ready = kind === 'final' ? !firstIncomplete(cs, days) : weekDone(cs, days, week);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'day-row';
+      b.disabled = !ready;
+      const name = kind === 'final' ? '수료 테스트 (20문제)' : `${week}주 점검 (10문제)`;
+      const result = t ? ` <span class="sub">· ${t.right}/${t.total}${kind === 'final' ? (t.passed ? ' 합격' : ' 불합격') : ''}</span>` : '';
+      b.innerHTML = `<span class="icon">${kind === 'final' ? '🎓' : '📝'}</span>` +
+        `<span class="dnum">${kind === 'final' ? '수료' : '점검'}</span><span class="dtitle">${name}${result}</span>`;
+      if (ready) b.addEventListener('click', () => startTest(kind, week));
+      return b;
+    }
+
+    function openViewer(title, list, deletable, day) {
+      stopRadio();
+      viewer = { title, list, index: 0, deletable, day: day || null, scope: 'day' };
+      flipped = false;
+      showTab('course');
+    }
+    function openDay(day) {
+      const days = currentDays();
+      const d = days[day - 1];
+      if (!d || !isDayOpen(currentCourseState(), days, day)) return;
+      openViewer(`Day ${d.day} · ${d.title}`, d.sentences.map(s => SENTENCE_INDEX[s.id]), false, day);
+    }
+
+    // 라디오·카드 범위: 이 Day / 이번 주 / 배운 전체 (아직 안 연 Day는 빼고)
+    buildChips('radio-scope', [
+      { value: 'day', label: '이 Day' },
+      { value: 'week', label: '이번 주' },
+      { value: 'all', label: '배운 전체' }
+    ], 'radio', 'radio-scope', ['day']);
+    $('radio-scope').addEventListener('change', () => setScope(checkedValues('radio-scope')[0]));
+
+    function setScope(scope) {
+      if (!viewer || !viewer.day) return;
+      const days = currentDays();
+      const cs = currentCourseState();
+      const d = days[viewer.day - 1];
+      const learned = x => cs.completed[x.day] || x.day === viewer.day;
+      let pick;
+      if (scope === 'week') pick = days.filter(x => x.week === d.week && learned(x));
+      else if (scope === 'all') pick = days.filter(learned);
+      else pick = [d];
+      viewer.list = pick.flatMap(x => x.sentences.map(s => SENTENCE_INDEX[s.id]));
+      viewer.scope = scope;
+      viewer.index = 0;
+      flipped = false;
+      viewer.title = scope === 'week' ? `${d.week}주 · ${d.weekTitle} (${pick.length}일)`
+        : scope === 'all' ? `배운 문장 전체 (${pick.length}일)`
+        : `Day ${d.day} · ${d.title}`;
+      if (radioOn) restartRadio();
+      else renderCard();
+    }
+    function closeViewer() {
+      stopRadio();
+      if (hasSpeech) speechSynthesis.cancel();
+      viewer = null;
+      renderCourse();
+      window.scrollTo(0, 0);
+    }
+    $('study-back').addEventListener('click', closeViewer);
+    $('course-my-btn').addEventListener('click', () => openViewer('내 문장', app.mySentences.slice(), true));
+
+    function studyList() { return viewer ? viewer.list : []; }
 
     function renderCard() {
       const list = studyList();
-      const empty = list.length === 0;
-      $('study-empty').hidden = !empty;
-      $('study-main').hidden = empty;
-      if (empty) {
-        $('study-empty-msg').textContent = app.sentences.length
-          ? '이 조건에 맞는 문장이 없습니다. 필터를 바꿔 보세요.'
-          : '아직 저장된 문장이 없습니다. 문장을 만들거나 친구에게 받은 문장 팩을 가져오세요.';
-        return;
-      }
-      if (studyIndex >= list.length) studyIndex = list.length - 1;
-      if (studyIndex < 0) studyIndex = 0;
-      const s = list[studyIndex];
+      if (!list.length) { closeViewer(); return; }
+      if (viewer.index >= list.length) viewer.index = list.length - 1;
+      if (viewer.index < 0) viewer.index = 0;
+      const s = list[viewer.index];
 
-      $('study-progress').textContent = `${studyIndex + 1} / ${list.length}`;
-      $('study-bar').style.width = ((studyIndex + 1) / list.length * 100) + '%';
-      $('study-tag').textContent = `${LANG_NAMES[s.lang]} · ${CATEGORY_NAMES[s.category]} · ${LEVEL_NAMES[s.level]}`;
+      $('study-title').textContent = viewer.title;
+      $('study-progress').textContent = `${viewer.index + 1} / ${list.length}`;
+      $('study-bar').style.width = ((viewer.index + 1) / list.length * 100) + '%';
 
       const showBack = flipped || radioOn;
       $('fc-front').hidden = showBack;
@@ -1535,51 +1504,52 @@
       $('fc-tip').hidden = !s.tip;
       $('flashcard').classList.toggle('radio', radioOn);
 
-      $('study-prev').disabled = studyIndex === 0 && !radioOn;
+      $('study-prev').disabled = viewer.index === 0 && !radioOn;
+      $('study-delete').hidden = !viewer.deletable;
+      // 아직 완료하지 않은 Day를 보고 있으면 확인 퀴즈 버튼
+      const cs = currentCourseState();
+      $('study-quiz').hidden = !(viewer.day && viewer.scope === 'day' && cs && !cs.completed[viewer.day]);
+      $('radio-scope-box').hidden = !viewer.day;
+      $('radio-scope').querySelectorAll('input').forEach(i => { i.checked = i.value === viewer.scope; });
       $('radio-btn').textContent = radioOn ? '⏸ 라디오 멈춤' : '▶ 라디오 시작';
       if (!radioOn) $('radio-status').textContent = '';
+      $('rate-chips').querySelectorAll('input').forEach(i => {
+        i.checked = Math.abs(Number(i.value) - app.settings.rate) < 0.01;
+      });
     }
 
     function currentSentence() {
-      return studyList()[studyIndex] || null;
+      return viewer ? viewer.list[viewer.index] || null : null;
     }
 
-    function saveCardIndex() {
-      app.progress.lastCardIndex = studyIndex;
-      saveData();
-    }
-
-    // 카드 이동 (step: +1 다음, -1 이전)
     function moveCard(step) {
       const list = studyList();
       if (!list.length) return;
-      let next = studyIndex + step;
+      let next = viewer.index + step;
       if (radioOn) {
-        next = (next + list.length) % list.length; // 라디오 중에는 처음/끝이 이어진다
+        next = (next + list.length) % list.length;
       } else if (next >= list.length) {
         toast('마지막 문장입니다.');
         return;
       } else if (next < 0) {
         return;
       }
-      studyIndex = next;
+      viewer.index = next;
       flipped = false;
-      saveCardIndex();
-      if (radioOn) {
-        restartRadio();
-      } else {
+      if (radioOn) restartRadio();
+      else {
         if (hasSpeech) speechSynthesis.cancel();
         renderCard();
       }
     }
 
     function flipCard() {
-      if (radioOn) return; // 라디오 중에는 항상 뒷면
+      if (radioOn) return;
       const s = currentSentence();
       if (!s) return;
       flipped = !flipped;
       renderCard();
-      if (flipped) speak(s.text, s.lang); // 정답을 보면 자동으로 읽어 준다
+      if (flipped) speak(s.text, s.lang);
       else if (hasSpeech) speechSynthesis.cancel();
     }
 
@@ -1598,13 +1568,10 @@
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         justSwiped = true;
         setTimeout(() => { justSwiped = false; }, 400);
-        moveCard(dx < 0 ? 1 : -1); // 왼쪽으로 밀면 다음
+        moveCard(dx < 0 ? 1 : -1);
       }
     }, { passive: true });
-    fcEl.addEventListener('click', () => {
-      if (justSwiped) return;
-      flipCard();
-    });
+    fcEl.addEventListener('click', () => { if (!justSwiped) flipCard(); });
 
     $('study-prev').addEventListener('click', () => moveCard(-1));
     $('study-next').addEventListener('click', () => moveCard(1));
@@ -1617,7 +1584,7 @@
 
     // PC 키보드: ← → 넘기기, 스페이스/엔터 뒤집기
     document.addEventListener('keydown', e => {
-      if (!$('screen-study').classList.contains('active')) return;
+      if (!viewer || !$('screen-course').classList.contains('active')) return;
       const tag = e.target.tagName;
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); moveCard(1); }
@@ -1625,32 +1592,26 @@
       else if ((e.key === ' ' || e.key === 'Enter') && tag !== 'BUTTON') { e.preventDefault(); flipCard(); }
     });
 
-    // --- 필터 / 속도 ---
-    $('study-filter-lang').addEventListener('change', () => { studyIndex = 0; flipped = false; afterFilterChange(); });
-    $('study-filter-cat').addEventListener('change', () => { studyIndex = 0; flipped = false; afterFilterChange(); });
-    function afterFilterChange() {
-      saveCardIndex();
-      if (radioOn) restartRadio(); else renderCard();
-    }
-
-    buildChips('rate-chips', { '0.8': '0.8x', '1': '1.0x' }, 'radio', 'rate', [app.settings.rate === 0.8 ? '0.8' : '1']);
+    // --- 재생 속도 ---
+    buildChips('rate-chips', [{ value: '0.8', label: '0.8x' }, { value: '1', label: '1.0x' }], 'radio', 'rate',
+      [app.settings.rate === 0.8 ? '0.8' : '1']);
     $('rate-chips').addEventListener('change', () => {
       app.settings.rate = Number(checkedValues('rate-chips')[0]) || 1;
       saveData();
       toast(`재생 속도 ${app.settings.rate === 1 ? '1.0' : app.settings.rate}x`);
     });
 
-    // --- 문장 삭제 ---
+    // --- 내 문장 삭제 ---
     $('study-delete').addEventListener('click', () => {
       const s = currentSentence();
-      if (!s) return;
+      if (!s || !viewer.deletable) return;
       if (!confirm(`이 문장을 삭제할까요? 학습 기록도 함께 지워집니다.\n\n${s.text}`)) return;
       stopRadio();
-      const before = app.sentences;
-      app.sentences = app.sentences.filter(x => x.id !== s.id);
-      if (!saveData()) { app.sentences = before; return; }
+      const before = app.mySentences;
+      app.mySentences = app.mySentences.filter(x => x.id !== s.id);
+      if (!saveData()) { app.mySentences = before; return; }
+      viewer.list = viewer.list.filter(x => x.id !== s.id);
       flipped = false;
-      saveCardIndex();
       renderCard();
       toast('문장을 삭제했습니다.');
     });
@@ -1667,8 +1628,8 @@
       while (alive()) {
         const list = studyList();
         if (!list.length) { stopRadio(); return; }
-        if (studyIndex >= list.length) studyIndex = 0;
-        const s = list[studyIndex];
+        if (viewer.index >= list.length) viewer.index = 0;
+        const s = list[viewer.index];
         renderCard();
 
         status(`🔊 ${LANG_NAMES[s.lang]}`);
@@ -1692,11 +1653,9 @@
         await wait(RADIO_PAUSE.afterRepeat);
         if (!alive()) return;
 
-        studyIndex = (studyIndex + 1) % list.length; // 끝나면 처음부터 다시
-        saveCardIndex();
+        viewer.index = (viewer.index + 1) % list.length; // 끝나면 처음부터 다시
       }
     }
-
     function startRadio() {
       if (!hasSpeech) { alert('이 브라우저는 음성 기능을 지원하지 않습니다.'); return; }
       if (!studyList().length) return;
@@ -1718,38 +1677,9 @@
       if (hasSpeech) speechSynthesis.cancel();
       unlockScreen();
       hidePocket();
-      renderCard();
+      if (viewer) renderCard();
     }
     $('radio-btn').addEventListener('click', () => (radioOn ? stopRadio() : startRadio()));
-
-    // --- 주머니 모드 ---
-    let pocketHintTimer = null;
-    let lastPocketTap = 0;
-    function showPocket() {
-      if (!radioOn) startRadio();
-      if (!radioOn) return; // 문장이 없거나 음성 미지원
-      $('pocket').hidden = false;
-      $('pocket-hint').classList.remove('fade');
-      clearTimeout(pocketHintTimer);
-      pocketHintTimer = setTimeout(() => $('pocket-hint').classList.add('fade'), 3000);
-    }
-    function hidePocket() {
-      $('pocket').hidden = true;
-      clearTimeout(pocketHintTimer);
-    }
-    $('pocket-btn').addEventListener('click', showPocket);
-    $('pocket').addEventListener('click', () => {
-      const now = Date.now();
-      if (now - lastPocketTap < 400) {
-        hidePocket(); // 라디오는 계속 재생
-      } else {
-        // 한 번 탭하면 안내 문구를 잠깐 다시 보여 준다
-        $('pocket-hint').classList.remove('fade');
-        clearTimeout(pocketHintTimer);
-        pocketHintTimer = setTimeout(() => $('pocket-hint').classList.add('fade'), 2000);
-      }
-      lastPocketTap = now;
-    });
 
     // 라디오 중에는 화면이 저절로 꺼지지 않게 한다 (지원하는 브라우저만)
     let wakeLock = null;
@@ -1765,44 +1695,56 @@
       if (radioOn && document.visibilityState === 'visible') lockScreen();
     });
 
-    $('study-go-create').addEventListener('click', () => showTab('create'));
-    $('study-go-settings').addEventListener('click', () => showTab('settings'));
+    // --- 주머니 모드 ---
+    let pocketHintTimer = null;
+    let lastPocketTap = 0;
+    function showPocket() {
+      if (!radioOn) startRadio();
+      if (!radioOn) return;
+      $('pocket').hidden = false;
+      $('pocket-hint').classList.remove('fade');
+      clearTimeout(pocketHintTimer);
+      pocketHintTimer = setTimeout(() => $('pocket-hint').classList.add('fade'), 3000);
+    }
+    function hidePocket() {
+      $('pocket').hidden = true;
+      clearTimeout(pocketHintTimer);
+    }
+    $('pocket-btn').addEventListener('click', showPocket);
+    $('pocket').addEventListener('click', () => {
+      const now = Date.now();
+      if (now - lastPocketTap < 400) {
+        hidePocket(); // 라디오는 계속 재생
+      } else {
+        $('pocket-hint').classList.remove('fade');
+        clearTimeout(pocketHintTimer);
+        pocketHintTimer = setTimeout(() => $('pocket-hint').classList.add('fade'), 2000);
+      }
+      lastPocketTap = now;
+    });
 
     // =========================================================
-    // 8. 홈 탭 (오늘의 복습 퀴즈 + 간격 반복)
+    // 8. 복습 탭 (간격 반복 퀴즈)
     // =========================================================
-    const INTERVALS = [1, 3, 7, 14, 30, 60]; // 일
-
-    // 오늘 이미 공부한 새 문장 수 (하루 새 문장 한도를 지키려고 센다)
-    function newDoneToday() {
-      return app.progress.newDate === today() ? (app.progress.newCount || 0) : 0;
-    }
-    function countNewDone() {
+    // 오늘 복습할 문장: 기록의 nextReview가 오늘 이전인 것, 오래된 순
+    function reviewQueue() {
       const t = today();
-      if (app.progress.newDate !== t) { app.progress.newDate = t; app.progress.newCount = 0; }
-      app.progress.newCount += 1;
+      const items = [];
+      Object.entries(app.cards).forEach(([id, r]) => {
+        if (r.nextReview <= t && SENTENCE_INDEX[id]) items.push({ id, due: r.nextReview });
+      });
+      app.mySentences.forEach(s => {
+        if (s.nextReview <= t) items.push({ id: s.id, due: s.nextReview });
+      });
+      items.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+      return items;
     }
 
-    // 오늘 풀 문장: 복습(오래된 순) + 새 문장(오래된 순, 하루 한도까지)
-    function todayQueue() {
-      const t = today();
-      const pool = app.sentences.filter(s => app.settings.studyLangs.includes(s.lang));
-      const reviews = pool
-        .filter(s => !s.isNew && s.nextReview <= t)
-        .sort((a, b) => (a.nextReview < b.nextReview ? -1 : a.nextReview > b.nextReview ? 1 : 0));
-      const newLeft = Math.max(0, app.settings.dailyNew - newDoneToday());
-      const news = pool
-        .filter(s => s.isNew)
-        .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
-        .slice(0, newLeft);
-      return { reviews, news };
-    }
-
-    // 채점용 정리: 앞뒤 공백, 대소문자, 문장부호, 연속 공백
+    // 채점용 정리: 앞뒤 공백, 대소문자, 문장부호, 연속 공백, 둥근 따옴표
     const ANSWER_PUNCT = /[·,.!?。、，？！]/g;
     function normalizeAnswer(s) {
       return String(s)
-        .replace(/[’‘`]/g, "'")      // 폰 키보드의 둥근 따옴표 → '
+        .replace(/[’‘`]/g, "'")
         .replace(ANSWER_PUNCT, '')
         .replace(/[\s　]+/g, ' ')
         .trim()
@@ -1814,81 +1756,141 @@
       return [s.keyPhrase, ...(s.altAnswers || [])].some(x => normalizeAnswer(x) === a);
     }
 
-    // 간격 반복 규칙 적용 (kind: 'correct' | 'hint' | 'wrong')
-    function applyGrade(s, kind) {
+    // 간격 반복 규칙 (kind: 'correct' | 'hint' | 'wrong')
+    function applyGrade(rec, kind) {
       if (kind === 'correct') {
-        s.stage = Math.min(s.stage + 1, 5);
-        s.nextReview = addDays(INTERVALS[s.stage]);
-        s.correct += 1;
+        rec.stage = Math.min(rec.stage + 1, 5);
+        rec.nextReview = addDays(INTERVALS[rec.stage]);
+        rec.correct += 1;
       } else if (kind === 'hint') {
-        s.nextReview = addDays(1); // stage는 그대로
-        s.correct += 1;
+        rec.nextReview = addDays(1);
+        rec.correct += 1;
       } else {
-        s.stage = 0;
-        s.nextReview = addDays(1);
-        s.wrong += 1;
+        rec.stage = 0;
+        rec.nextReview = addDays(1);
+        rec.wrong += 1;
       }
-      s.isNew = false;
+      if ('isNew' in rec) rec.isNew = false;
+    }
+    function snapshot(rec) {
+      const p = { stage: rec.stage, nextReview: rec.nextReview, correct: rec.correct, wrong: rec.wrong };
+      if ('isNew' in rec) p.isNew = rec.isNew;
+      return p;
     }
 
-    function daysFromToday(dateStr) {
-      const [y, m, d] = dateStr.split('-').map(Number);
-      const target = new Date(y, m - 1, d);
-      const now = new Date();
-      const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      return Math.round((target - base) / 86400000);
-    }
-    function nextDateText(dateStr) {
-      const n = daysFromToday(dateStr);
-      return `${dateStr} (${n <= 0 ? '오늘' : n === 1 ? '내일' : n + '일 뒤'})`;
-    }
+    // mode: 'review' (간격 반복 복습) | 'day' (Day 학습 직후 확인 퀴즈)
+    //       'week' (주간 점검) | 'final' (수료 테스트) | 'practice' (자유 복습)
+    // review·day만 간격 반복 기록을 바꾸고, 나머지는 기록에 영향이 없다
+    let quiz = null; // { mode, day, week, items: [id], index, hintUsed, answered, results: [], finished }
+    const isTestMode = m => m === 'week' || m === 'final';
+    const QUIZ_COUNT = { week: 10, final: 20, practice: 10 };
 
-    // --- 퀴즈 상태 ---
-    // quiz = { items: [{ id, isReview }], index, hintUsed, answered, results: [] }
-    let quiz = null;
-    const findSentence = id => app.sentences.find(s => s.id === id);
-
-    function renderHome() {
-      const inQuiz = !!quiz && !quiz.finished;
-      $('home-start').hidden = !!quiz;
-      $('quiz').hidden = !inQuiz;
-      $('quiz-summary').hidden = !(quiz && quiz.finished);
-      if (quiz) return;
-
-      const { reviews, news } = todayQueue();
-      $('home-review').textContent = reviews.length;
-      $('home-new').textContent = news.length;
-      const total = reviews.length + news.length;
-      $('quiz-start').disabled = total === 0;
-
-      let msg = '';
-      if (!app.sentences.length) {
-        msg = '아직 문장이 없습니다. [문장 만들기] 탭에서 문장을 만들어 보세요.';
-      } else if (total === 0) {
-        const upcoming = app.sentences
-          .filter(s => app.settings.studyLangs.includes(s.lang) && !s.isNew)
-          .map(s => s.nextReview)
-          .sort()[0];
-        msg = '오늘 할 복습을 모두 끝냈습니다 🎉' + (upcoming ? ` 다음 복습: ${nextDateText(upcoming)}` : '');
-      } else {
-        msg = `모두 ${total}문제 · 복습 문장이 먼저 나옵니다.`;
-      }
-      $('home-msg').textContent = msg;
+    function newQuiz(mode, items, extra) {
+      return { mode, items, index: 0, hintUsed: false, answered: false, results: [], finished: false, ...extra };
     }
 
-    function startQuiz() {
-      const { reviews, news } = todayQueue();
-      const items = [
-        ...reviews.map(s => ({ id: s.id, isReview: true })),
-        ...news.map(s => ({ id: s.id, isReview: false }))
-      ];
-      if (!items.length) return;
-      quiz = { items, index: 0, hintUsed: false, answered: false, results: [], finished: false };
-      renderHome();
+    // 주간 점검 / 수료 테스트
+    function startTest(kind, week) {
+      const days = currentDays();
+      const pool = days
+        .filter(d => kind === 'final' || d.week === week)
+        .flatMap(d => d.sentences.map(s => s.id));
+      if (!pool.length) return;
+      if (quiz && !quiz.finished && !confirm('진행 중인 퀴즈가 있습니다. 그만두고 시작할까요?')) return;
+      stopRadio();
+      quiz = newQuiz(kind, shuffle(pool).slice(0, QUIZ_COUNT[kind]), { week });
+      showTab('review');
       showQuestion();
     }
 
-    // 빈칸 문장 (힌트를 쓰면 첫 글자를 보여 준다)
+    // 자유 복습 범위
+    const PRACTICE_SCOPES = [
+      { value: 'recent', label: '최근 7일' },
+      { value: 'weak', label: '틀린 적 있는 문장' },
+      { value: 'all', label: '배운 전체' }
+    ];
+    function practicePool(scope) {
+      return Object.entries(app.cards)
+        .filter(([id, r]) => SENTENCE_INDEX[id] && (
+          scope === 'all' ||
+          (scope === 'weak' && r.wrong > 0) ||
+          (scope === 'recent' && daysFromToday(r.learnedAt) >= -6)))
+        .map(([id]) => id);
+    }
+    function startPractice() {
+      const scope = checkedValues('practice-scope')[0] || 'recent';
+      const pool = practicePool(scope);
+      if (!pool.length) { toast('이 범위에 배운 문장이 없습니다.'); return; }
+      quiz = newQuiz('practice', shuffle(pool).slice(0, QUIZ_COUNT.practice), {});
+      renderReview();
+      showQuestion();
+    }
+    $('practice-start').addEventListener('click', startPractice);
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // Day 확인 퀴즈 시작 (기록은 다 풀었을 때 한 번에 만든다)
+    function startDayQuiz(day) {
+      const d = currentDays()[day - 1];
+      if (!d) return;
+      if (quiz && !quiz.finished && !confirm('진행 중인 퀴즈가 있습니다. 그만두고 확인 퀴즈를 시작할까요?')) return;
+      stopRadio();
+      quiz = {
+        mode: 'day', day,
+        items: shuffle(d.sentences.map(s => s.id)),
+        index: 0, hintUsed: false, answered: false, results: [], finished: false
+      };
+      showTab('review');
+      showQuestion();
+    }
+    $('study-quiz').addEventListener('click', () => { if (viewer && viewer.day) startDayQuiz(viewer.day); });
+
+    function renderReview() {
+      $('review-start').hidden = !!quiz;
+      $('quiz').hidden = !(quiz && !quiz.finished);
+      $('quiz-summary').hidden = !(quiz && quiz.finished);
+      if (quiz) return;
+
+      const due = reviewQueue();
+      $('rv-count').textContent = due.length;
+      $('quiz-start').disabled = due.length === 0;
+      let msg;
+      if (due.length) {
+        msg = `오래된 순서로 ${due.length}문제가 나옵니다.`;
+      } else {
+        const upcoming = [
+          ...Object.values(app.cards).map(r => r.nextReview),
+          ...app.mySentences.map(s => s.nextReview)
+        ].sort()[0];
+        msg = upcoming
+          ? `오늘 복습을 모두 끝냈습니다 🎉 다음 복습: ${nextDateText(upcoming)}`
+          : '아직 배운 문장이 없습니다. 과정에서 Day 1을 시작해 보세요.';
+      }
+      $('rv-msg').textContent = msg;
+
+      // 자유 복습 범위 (개수 표시, 고른 것 유지)
+      const cur = checkedValues('practice-scope')[0] || 'recent';
+      buildChips('practice-scope',
+        PRACTICE_SCOPES.map(x => ({ value: x.value, label: `${x.label} (${practicePool(x.value).length})` })),
+        'radio', 'practice-scope', [cur]);
+      $('practice-start').disabled = Object.keys(app.cards).length === 0;
+    }
+
+    function startQuiz() {
+      const items = reviewQueue().map(x => x.id);
+      if (!items.length) return;
+      quiz = { mode: 'review', items, index: 0, hintUsed: false, answered: false, results: [], finished: false };
+      renderReview();
+      showQuestion();
+    }
+
     function blankHtml(s, hintChar) {
       const i = s.text.indexOf(s.keyPhrase);
       const blank = `<span class="blank">${hintChar ? escapeHtml(hintChar) : ''}＿＿＿</span>`;
@@ -1898,20 +1900,26 @@
     const firstChar = s => Array.from(s.keyPhrase)[0] || '';
 
     function showQuestion() {
-      // 중간에 삭제된 문장은 건너뛴다
-      while (quiz.index < quiz.items.length && !findSentence(quiz.items[quiz.index].id)) quiz.index++;
+      while (quiz.index < quiz.items.length && !findSentence(quiz.items[quiz.index])) quiz.index++;
       if (quiz.index >= quiz.items.length) { finishQuiz(); return; }
 
-      const item = quiz.items[quiz.index];
-      const s = findSentence(item.id);
+      const s = findSentence(quiz.items[quiz.index]);
       quiz.hintUsed = false;
       quiz.answered = false;
 
       $('quiz-progress').textContent = `${quiz.index + 1} / ${quiz.items.length}`;
       $('quiz-bar').style.width = (quiz.index / quiz.items.length * 100) + '%';
-      $('quiz-tag').textContent = `${LANG_NAMES[s.lang]} · ${item.isReview ? '복습' : '새 문장'}`;
+      const where = s.day ? `Day ${s.day} · ${s.dayTitle}` : '내 문장';
+      $('quiz-tag').textContent =
+        quiz.mode === 'day' ? `✍ Day ${quiz.day} 확인 퀴즈`
+        : quiz.mode === 'week' ? `📝 ${quiz.week}주 점검`
+        : quiz.mode === 'final' ? '🎓 수료 테스트'
+        : quiz.mode === 'practice' ? `🔁 자유 복습 · ${where}`
+        : `${LANG_NAMES[s.lang]} · ${where}`;
+      // 점검·수료 테스트에서는 힌트를 쓰지 않는다
+      $('quiz-hint-btn').hidden = isTestMode(quiz.mode);
       $('quiz-sentence').innerHTML = blankHtml(s, '');
-      $('quiz-reading').hidden = true; // 읽기는 정답을 알려 주므로 채점 뒤에 보여 준다
+      $('quiz-reading').hidden = true;
       $('quiz-ko').textContent = s.ko;
 
       $('quiz-ask').hidden = false;
@@ -1925,7 +1933,7 @@
 
     function useHint() {
       if (!quiz || quiz.answered) return;
-      const s = findSentence(quiz.items[quiz.index].id);
+      const s = findSentence(quiz.items[quiz.index]);
       quiz.hintUsed = true;
       const ch = firstChar(s);
       $('quiz-sentence').innerHTML = blankHtml(s, ch);
@@ -1935,10 +1943,11 @@
       $('quiz-input').focus();
     }
 
-    // 채점 (giveUp: [모르겠음])
     function checkAnswer(giveUp) {
       if (!quiz || quiz.answered) return;
-      const s = findSentence(quiz.items[quiz.index].id);
+      const id = quiz.items[quiz.index];
+      const s = findSentence(id);
+      const rec = quiz.mode === 'review' ? recordOf(id) : null; // 확인 퀴즈는 끝날 때 기록
       const input = $('quiz-input').value;
       if (!giveUp && !input.trim()) {
         toast('답을 입력하거나 [모르겠음]을 누르세요.');
@@ -1948,19 +1957,16 @@
       const right = !giveUp && isRightAnswer(input, s);
       const kind = right ? (quiz.hintUsed ? 'hint' : 'correct') : 'wrong';
 
-      // 되돌릴 수 있게 이전 상태를 기억한 뒤 적용
-      const prev = { stage: s.stage, nextReview: s.nextReview, correct: s.correct, wrong: s.wrong, isNew: s.isNew };
-      applyGrade(s, kind);
-      if (prev.isNew) countNewDone();
-      saveData();
+      const prev = rec ? snapshot(rec) : null;
+      if (rec) { applyGrade(rec, kind); saveData(); }
 
       quiz.answered = true;
-      quiz.results[quiz.index] = { id: s.id, kind, prev, hintUsed: quiz.hintUsed };
-      showResult(s, kind, giveUp ? '(모르겠음)' : input.trim());
-      speak(s.text, s.lang); // 전체 문장 읽어 주기
+      quiz.results[quiz.index] = { id, kind, prev, hintUsed: quiz.hintUsed };
+      showResult(s, rec, kind, giveUp ? '(모르겠음)' : input.trim());
+      speak(s.text, s.lang);
     }
 
-    function showResult(s, kind, myAnswer) {
+    function showResult(s, rec, kind, myAnswer) {
       const ok = kind !== 'wrong';
       $('quiz-ask').hidden = true;
       $('quiz-result').hidden = false;
@@ -1976,24 +1982,25 @@
       $('quiz-alt').hidden = !s.altAnswers.length;
       $('quiz-tip').textContent = s.tip ? '💡 ' + s.tip : '';
       $('quiz-tip').hidden = !s.tip;
-      $('quiz-next-date').textContent = '다음 복습: ' + nextDateText(s.nextReview);
+      $('quiz-next-date').textContent = rec ? '다음 복습: ' + nextDateText(rec.nextReview)
+        : quiz.mode === 'day' ? '다음 복습: 내일 (첫 복습)' : '';
 
-      // 오타 구제 버튼은 직접 입력하고 틀렸을 때만
       $('quiz-override').hidden = ok || myAnswer === '(모르겠음)';
       $('quiz-next').textContent = quiz.index + 1 >= quiz.items.length ? '결과 보기 ▶' : '다음 ▶';
       $('quiz-next').focus();
     }
 
-    // [맞은 걸로 하기]: 오답 처리를 되돌리고 정답으로 다시 처리
     function overrideCorrect() {
       const r = quiz && quiz.results[quiz.index];
       if (!r || r.kind !== 'wrong') return;
-      const s = findSentence(r.id);
-      Object.assign(s, r.prev);
+      const rec = quiz.mode === 'review' ? recordOf(r.id) : null;
       r.kind = r.hintUsed ? 'hint' : 'correct';
-      applyGrade(s, r.kind);
-      saveData();
-      showResult(s, r.kind, $('quiz-my').textContent);
+      if (rec && r.prev) {
+        Object.assign(rec, r.prev);
+        applyGrade(rec, r.kind);
+        saveData();
+      }
+      showResult(findSentence(r.id), rec, r.kind, $('quiz-my').textContent);
     }
 
     function nextQuestion() {
@@ -2010,28 +2017,91 @@
       const right = done.filter(r => r.kind !== 'wrong').length;
       $('summary-score').textContent = `${right} / ${done.length}`;
 
-      const dates = done.map(r => findSentence(r.id)).filter(Boolean).map(s => s.nextReview).sort();
-      $('summary-next').textContent = dates.length ? `가장 빠른 다음 복습: ${nextDateText(dates[0])}` : '';
+      if (quiz.mode === 'day') {
+        // 처음 배운 문장은 결과와 상관없이 stage 0, 내일 첫 복습
+        const t = today();
+        const tomorrow = addDays(1);
+        done.forEach(r => {
+          if (app.cards[r.id]) return;
+          const ok = r.kind !== 'wrong';
+          app.cards[r.id] = { stage: 0, nextReview: tomorrow, correct: ok ? 1 : 0, wrong: ok ? 0 : 1, learnedAt: t };
+        });
+        completeDay(quiz.day);
+        saveData();
+        const days = currentDays();
+        const next = firstIncomplete(currentCourseState(), days);
+        $('summary-title').textContent = `Day ${quiz.day} 완료! 🎉`;
+        $('summary-next').textContent = '이 문장들은 내일 첫 복습에 나옵니다. ' +
+          (next ? `다음 학습(Day ${next} · ${days[next - 1].title})은 내일 열립니다.` : `${DAYS_PER_LEVEL}일 과정을 모두 마쳤습니다!`);
+        $('summary-close').textContent = '홈으로';
+      } else if (isTestMode(quiz.mode)) {
+        const cs = currentCourseState();
+        const key = quiz.mode === 'final' ? 'final' : `week${quiz.week}`;
+        const result = { date: today(), right, total: done.length };
+        if (quiz.mode === 'final') {
+          const passed = right >= Math.ceil(done.length * 0.8);
+          result.passed = passed || !!(cs.tests.final && cs.tests.final.passed); // 한 번 합격하면 유지
+          $('summary-title').textContent = '수료 테스트 결과';
+          $('summary-next').textContent = passed
+            ? `🎉 합격! ${LEVEL_NAMES[app.profile.level]} 과정을 수료했습니다.`
+            : `${Math.ceil(done.length * 0.8)}문제 이상 맞히면 수료입니다. 복습하고 다시 도전해 보세요.`;
+        } else {
+          $('summary-title').textContent = `${quiz.week}주 점검 결과`;
+          $('summary-next').textContent = '틀린 문장은 복습 탭의 자유 복습(틀린 적 있는 문장)에서 다시 연습할 수 있어요.';
+        }
+        cs.tests[key] = result;
+        saveData();
+        $('summary-close').textContent = '홈으로';
+      } else if (quiz.mode === 'practice') {
+        $('summary-title').textContent = '자유 복습 결과';
+        $('summary-next').textContent = '자유 복습은 복습 일정에 영향을 주지 않습니다.';
+        $('summary-close').textContent = '확인';
+      } else {
+        const dates = done.map(r => recordOf(r.id)).filter(Boolean).map(r => r.nextReview).sort();
+        $('summary-title').textContent = '복습 결과';
+        $('summary-next').textContent = dates.length ? `가장 빠른 다음 복습: ${nextDateText(dates[0])}` : '';
+        $('summary-close').textContent = '확인';
+      }
 
       const ul = $('summary-list');
       ul.innerHTML = '';
+      const showDates = quiz.mode === 'review' || quiz.mode === 'day';
       done.forEach(r => {
         const s = findSentence(r.id);
+        const rec = showDates ? recordOf(r.id) : null;
         if (!s) return;
         const mark = r.kind === 'correct' ? '⭕' : r.kind === 'hint' ? '💡' : '❌';
         const li = document.createElement('li');
-        li.innerHTML = `${mark} ${highlight(s.text, s.keyPhrase)}<br><span class="sub">다음 복습: ${escapeHtml(nextDateText(s.nextReview))}</span>`;
+        li.innerHTML = `${mark} ${highlight(s.text, s.keyPhrase)}` +
+          (rec ? `<br><span class="sub">다음 복습: ${escapeHtml(nextDateText(rec.nextReview))}</span>` : '');
         ul.appendChild(li);
       });
-      renderHome();
+      renderReview();
       window.scrollTo(0, 0);
     }
 
     function quitQuiz() {
+      if (quiz && quiz.mode === 'day') {
+        if (!confirm('확인 퀴즈를 그만할까요? 5문제를 다 풀어야 Day가 완료됩니다.')) return;
+        const day = quiz.day;
+        quiz = null;
+        renderReview();
+        openDay(day);
+        return;
+      }
+      if (quiz && quiz.mode !== 'review') {
+        // 점검·수료 테스트·자유 복습은 중간에 그만두면 저장하지 않는다
+        if (!confirm('그만할까요? 이번 점수는 저장되지 않습니다.')) return;
+        const goHome = isTestMode(quiz.mode);
+        quiz = null;
+        if (goHome) showTab('home');
+        else renderReview();
+        return;
+      }
       const answered = quiz ? quiz.results.filter(Boolean).length : 0;
       if (!confirm(`복습을 그만할까요? 지금까지 푼 ${answered}문제는 저장되어 있습니다.`)) return;
       if (answered) finishQuiz();
-      else { quiz = null; renderHome(); }
+      else { quiz = null; renderReview(); }
     }
 
     $('quiz-start').addEventListener('click', startQuiz);
@@ -2042,10 +2112,15 @@
     $('quiz-next').addEventListener('click', nextQuestion);
     $('quiz-quit').addEventListener('click', quitQuiz);
     $('quiz-speak').addEventListener('click', () => {
-      const s = quiz && findSentence(quiz.items[quiz.index].id);
+      const s = quiz && findSentence(quiz.items[quiz.index]);
       if (s) speak(s.text, s.lang);
     });
-    $('summary-close').addEventListener('click', () => { quiz = null; renderHome(); });
+    $('summary-close').addEventListener('click', () => {
+      const goHome = quiz && (quiz.mode === 'day' || isTestMode(quiz.mode));
+      quiz = null;
+      if (goHome) { viewer = null; showTab('home'); }
+      else renderReview();
+    });
     $('quiz-input').addEventListener('keydown', e => {
       // 중국어·일본어 입력 중(글자 조합 중)의 엔터는 무시
       if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
@@ -2055,47 +2130,193 @@
     });
 
     // =========================================================
-    // 9. 탭 화면 전환
+    // 9. 설정 탭
     // =========================================================
-    const TABS = ['home', 'study', 'create', 'settings'];
+    function renderSettings() {
+      if (app.profile) {
+        const p = app.profile;
+        $('set-course').textContent = courseName(p) +
+          (p.placement ? ` (레벨 테스트 ${p.placement.date})` : ' (레벨 테스트 안 봄)');
+        buildChips('set-track', trackItems(p.lang), 'radio', 'set-track', [p.track]);
+      }
+      renderVoices();
+      renderStorageStatus();
+    }
+    function renderStorageStatus() {
+      const kb = Math.round(JSON.stringify(app).length / 1024 * 10) / 10;
+      $('storage-status').textContent =
+        `배운 문장 ${Object.keys(app.cards).length}개 · 내 문장 ${app.mySentences.length}개 · 약 ${kb} KB 사용`;
+    }
+
+    // --- 목표 바꾸기 ---
+    $('set-track').addEventListener('change', () => {
+      const track = checkedValues('set-track')[0];
+      const p = app.profile;
+      if (!track || track === p.track) return;
+      let level = p.level;
+      if (!hasContent(p.lang, track, level)) {
+        level = LEVELS.find(l => hasContent(p.lang, track, l)) || level;
+        toast(`${TRACK_NAMES[track]} ${LEVEL_NAMES[p.level]} 과정이 아직 없어 ${LEVEL_NAMES[level]}으로 바꿨습니다.`);
+      } else {
+        toast(`목표를 ${TRACK_NAMES[track]}(으)로 바꿨습니다.`);
+      }
+      app.profile = { ...p, track, level };
+      ensureCourse(courseKey(app.profile));
+      saveData();
+      viewer = null;
+      renderSettings();
+    });
+    $('set-retest').addEventListener('click', () => startPlacement('retest'));
+
+    // --- 음성 ---
+    function voiceLangs() {
+      const set = new Set(['en']);
+      app.mySentences.forEach(s => set.add(s.lang));
+      return [...LANGS.filter(l => set.has(l)), 'ko'];
+    }
+    function renderVoices() {
+      const box = $('voice-list');
+      box.innerHTML = '';
+      if (!hasSpeech) {
+        box.innerHTML = '<p class="sub">이 브라우저는 음성 기능을 지원하지 않습니다.</p>';
+        return;
+      }
+      voiceLangs().forEach(lang => {
+        const list = voicesFor(lang);
+        const row = document.createElement('div');
+        row.className = 'voice-row';
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = `${LANG_NAMES[lang]} (${SPEECH_LANG[lang]})`;
+        const line = document.createElement('div');
+        line.className = 'row';
+        const select = document.createElement('select');
+        select.add(new Option('기본 음성 (자동)', ''));
+        list.forEach(v => select.add(new Option(`${v.name} (${v.lang})`, v.name)));
+        select.value = list.some(v => v.name === app.settings.voices[lang]) ? app.settings.voices[lang] : '';
+        select.addEventListener('change', () => {
+          app.settings.voices[lang] = select.value;
+          saveData();
+          speak(VOICE_SAMPLES[lang], lang);
+        });
+        const play = document.createElement('button');
+        play.type = 'button';
+        play.className = 'btn-small';
+        play.textContent = '▶';
+        play.setAttribute('aria-label', `${LANG_NAMES[lang]} 음성 들어 보기`);
+        play.addEventListener('click', () => speak(VOICE_SAMPLES[lang], lang));
+        line.append(select, play);
+        row.append(name, line);
+        if (!list.length) {
+          const warn = document.createElement('p');
+          warn.className = 'sub';
+          warn.textContent = `이 기기에서 ${LANG_NAMES[lang]} 목소리를 찾지 못했습니다. 기기 설정에서 음성을 추가하면 나옵니다.`;
+          row.appendChild(warn);
+        }
+        box.appendChild(row);
+      });
+    }
+    if (hasSpeech) {
+      speechSynthesis.addEventListener('voiceschanged', () => {
+        if ($('screen-settings').classList.contains('active')) renderVoices();
+      });
+    }
+
+    // --- 백업 내보내기 ---
+    $('backup-export').addEventListener('click', () => {
+      const data = JSON.parse(JSON.stringify(app));
+      data.type = 'bitelang-backup';
+      data.exportedAt = today();
+      downloadJson(data, `bitelang-backup-${today()}.json`);
+      toast('백업 파일을 내보냈습니다.');
+    });
+
+    // --- 백업 불러오기 (v1 백업도 받는다) ---
+    $('backup-import').addEventListener('click', () => $('backup-file').click());
+    $('backup-file').addEventListener('change', async () => {
+      const file = $('backup-file').files[0];
+      $('backup-file').value = '';
+      if (!file) return;
+      const raw = await readJsonFile(file);
+      if (!raw || typeof raw !== 'object' || (raw.version !== 2 && !Array.isArray(raw.sentences))) {
+        alert('bitelang 백업 파일이 아닙니다.');
+        return;
+      }
+      const data = raw.version === 2 ? cleanV2(raw) : migrateV1(raw);
+      const mode = document.querySelector('input[name="import-mode"]:checked').value;
+
+      if (mode === 'overwrite') {
+        if (!confirm('지금 기기의 학습 기록이 모두 지워지고 백업으로 바뀝니다. 계속할까요?')) return;
+        const keepSettings = app.settings; // 목소리 설정은 기기마다 달라서 지금 것을 유지
+        app = { ...data, settings: keepSettings };
+      } else {
+        // 합치기: 지금 기록이 우선, 없는 것만 더한다
+        Object.entries(data.cards).forEach(([id, r]) => { if (!app.cards[id]) app.cards[id] = r; });
+        Object.entries(data.courses).forEach(([key, c]) => {
+          const cur = app.courses[key];
+          if (!cur) { app.courses[key] = c; return; }
+          cur.completed = { ...c.completed, ...cur.completed };
+          cur.currentDay = Math.max(cur.currentDay, c.currentDay);
+        });
+        const ids = new Set(app.mySentences.map(s => s.id));
+        const keys = new Set(app.mySentences.map(sentenceKey));
+        data.mySentences.forEach(s => {
+          if (ids.has(s.id) || keys.has(sentenceKey(s))) return;
+          app.mySentences.push(s);
+        });
+        if (!app.profile && data.profile) app.profile = data.profile;
+      }
+      if (!saveData()) return;
+      viewer = null;
+      quiz = null;
+      alert('백업을 불러왔습니다.');
+      if (!app.profile) { renderWelcome(); return; }
+      renderSettings();
+    });
+
+    // =========================================================
+    // 10. 탭 화면 전환
+    // =========================================================
+    const TABS = ['home', 'course', 'review', 'settings'];
 
     function showTab(name) {
+      if (!app.profile) { renderWelcome(); return; }
       if (!TABS.includes(name)) name = 'home';
-      if (name !== 'study') stopRadio(); // 다른 탭으로 가면 라디오를 멈춘다
+      if (name !== 'course') stopRadio(); // 다른 탭으로 가면 라디오를 멈춘다
       document.querySelectorAll('.screen').forEach(s => {
         s.classList.toggle('active', s.id === 'screen-' + name);
       });
       document.querySelectorAll('nav.tabs button').forEach(b => {
         b.classList.toggle('active', b.dataset.tab === name);
       });
-      renderTab(name);
+      if (name === 'home') renderHome();
+      else if (name === 'course') renderCourse();
+      else if (name === 'review') renderReview();
+      else if (name === 'settings') renderSettings();
       window.scrollTo(0, 0);
     }
 
-    // 탭을 열 때마다 화면 내용을 새로 그린다
-    function renderTab(name) {
-      if (name === 'home') {
-        renderHome();
-      } else if (name === 'study') {
-        renderStudy();
-      } else if (name === 'create') {
-        renderCreate();
-      } else if (name === 'settings') {
-        renderSettings();
-      }
-    }
-
     document.querySelectorAll('nav.tabs button').forEach(b => {
-      b.addEventListener('click', () => showTab(b.dataset.tab));
+      b.addEventListener('click', () => {
+        // 과정 탭을 다시 누르면 Day 목록으로 돌아간다
+        if (b.dataset.tab === 'course' && $('screen-course').classList.contains('active') && viewer) {
+          closeViewer();
+          return;
+        }
+        showTab(b.dataset.tab);
+      });
     });
 
-    // 시작 화면은 홈
-    showTab('home');
+    // 시작: 프로필이 없으면 온보딩, 있으면 홈
+    if (app.profile) showTab('home');
+    else renderWelcome();
+    if (migratedCount > 0) {
+      setTimeout(() => toast(`예전 버전에서 만든 문장 ${migratedCount}개를 '내 문장'으로 옮겼습니다.`), 600);
+    }
 
     // =========================================================
-    // 10. 오프라인 지원 (서비스 워커 등록)
+    // 11. 오프라인 지원 (서비스 워커 등록)
     // =========================================================
-    // https 주소나 localhost(Live Server)에서만 동작한다
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('sw.js').catch(e => console.warn('서비스 워커 등록 실패', e));
