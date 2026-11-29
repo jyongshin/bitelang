@@ -1,6 +1,6 @@
 // bitelang 서비스 워커: 앱 파일을 저장해 두고 오프라인에서도 열리게 한다.
 // 앱을 고친 뒤 배포할 때 아래 버전 숫자를 하나 올리면 옛 저장본이 지워진다.
-const CACHE_NAME = 'bitelang-v10';
+const CACHE_NAME = 'bitelang-v12';
 const APP_FILES = [
   './',
   './index.html',

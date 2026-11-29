@@ -566,6 +566,7 @@
               <div><p class="sub">내 답</p><p class="ans" id="quiz-my"></p></div>
               <div><p class="sub">정답</p><p class="ans" id="quiz-answer"></p></div>
             </div>
+            <p class="sub" id="quiz-fixnote" style="margin:0 0 6px" hidden></p>
             <p class="sub" id="quiz-alt" style="margin:0 0 6px" hidden></p>
             <p class="fl-tip" id="quiz-tip" hidden></p>
             <p class="sub" id="quiz-next-date" style="margin:10px 0 0"></p>
@@ -1252,7 +1253,7 @@
       const due = reviewQueue().length;
       $('home-review-title').textContent = due ? '① 복습' : '① 복습 ✅';
       $('home-review-msg').textContent = due
-        ? `오늘 복습할 문장이 ${due}개 있습니다. 복습부터 하고 새 문장으로 넘어가요.`
+        ? `오늘 복습할 문장이 ${due}개 있습니다. ② 학습 시작을 누르면 복습부터 자동으로 진행돼요.`
         : '오늘 복습할 문장이 없습니다.';
       $('home-go-review').hidden = due === 0;
 
@@ -1292,9 +1293,11 @@
         const d = days[next - 1];
         $('home-today-title').textContent = '② 오늘의 새 문장';
         $('home-today-topic').textContent = `Day ${d.day} · ${d.title}`;
-        $('home-today-sub').textContent = '카드로 5문장 익히기 → 확인 퀴즈 5문제';
+        $('home-today-sub').textContent = due
+          ? `복습 ${due}개(빈칸 채우기) → 카드로 5문장 익히기 → 확인 퀴즈 5문제`
+          : '카드로 5문장 익히기 → 확인 퀴즈 5문제';
         $('home-go-today').hidden = false;
-        $('home-go-today').textContent = due ? '복습은 나중에, 학습 시작' : '학습 시작';
+        $('home-go-today').textContent = due ? `학습 시작 (복습 ${due}개부터)` : '학습 시작';
       } else {
         const d = days[next - 1];
         $('home-today-title').textContent = '② 오늘의 새 문장 ✅';
@@ -1342,7 +1345,7 @@
     $('home-go-today').addEventListener('click', () => {
       const cs = currentCourseState();
       const next = firstIncomplete(cs, currentDays());
-      if (next) openDay(next);
+      if (next) startSession(next);
       else if (!(cs.tests.final && cs.tests.final.passed)) startTest('final');
       else startNextLevel();
     });
@@ -1352,8 +1355,23 @@
       if (!next) return;
       cs.nextOpenDate = today();
       saveData();
-      openDay(next);
+      startSession(next);
     });
+
+    // 하루 세션: 복습할 문장이 있으면 복습(빈칸 채우기)부터 → 끝나면 Day 카드 학습
+    function startSession(day) {
+      if (quiz && !quiz.finished) {
+        // 하던 퀴즈가 있으면 그것부터 이어서
+        if (quiz.mode === 'review') quiz.thenDay = day;
+        showTab('review');
+        return;
+      }
+      const due = reviewQueue().length;
+      if (!due) { openDay(day); return; }
+      showTab('review');
+      startQuiz(day);
+      toast(`복습 ${due}개부터 해요! 끝나면 Day ${day} 새 문장으로 넘어갑니다.`);
+    }
 
     // =========================================================
     // 7. 과정 탭 (Day 목록 + 카드 학습 + 라디오)
@@ -1755,10 +1773,47 @@
         .trim()
         .toLowerCase();
     }
-    function isRightAnswer(input, s) {
+    // 아포스트로피까지 무시한 비교용 (dont = don't, Im = I'm)
+    function looseKey(s) {
+      return normalizeAnswer(s).replace(/'/g, '');
+    }
+    // 두 글자열이 몇 글자 다른지 (편집 거리)
+    function editDistance(a, b) {
+      const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) {
+        let diag = prev[0];
+        prev[0] = i;
+        for (let j = 1; j <= b.length; j++) {
+          const tmp = prev[j];
+          prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+          diag = tmp;
+        }
+      }
+      return prev[b.length];
+    }
+    const TYPO_MIN_LETTERS = 8; // 공백을 뺀 글자 수가 이 이상인 답만 철자 1글자 오타를 봐준다
+    const TYPO_MAX = 1;          // (짧은 답은 think/thing처럼 뜻이 바뀌기 쉬워서 제외)
+
+    // 채점: 맞으면 { ok: true, fixed: 바르게 고친 정답, reason } / 틀리면 { ok: false }
+    // 1) 대소문자·문장부호만 다름 2) 아포스트로피 빠짐 3) 철자 1글자 차이 순서로 확인
+    function matchAnswer(input, s) {
+      const answers = [s.keyPhrase, ...(s.altAnswers || [])];
       const a = normalizeAnswer(input);
-      if (!a) return false;
-      return [s.keyPhrase, ...(s.altAnswers || [])].some(x => normalizeAnswer(x) === a);
+      if (!a) return { ok: false };
+      let hit = answers.find(x => normalizeAnswer(x) === a);
+      if (hit) return { ok: true, fixed: hit, reason: '' };
+      const la = looseKey(input);
+      hit = answers.find(x => looseKey(x) === la);
+      if (hit) return { ok: true, fixed: hit, reason: "아포스트로피(')" };
+      hit = answers.find(x => {
+        const lx = looseKey(x);
+        return lx.replace(/ /g, '').length >= TYPO_MIN_LETTERS && editDistance(la, lx) <= TYPO_MAX;
+      });
+      if (hit) return { ok: true, fixed: hit, reason: '철자 1글자', typo: true };
+      return { ok: false };
+    }
+    function isRightAnswer(input, s) {
+      return matchAnswer(input, s).ok;
     }
 
     // 간격 반복 규칙 (kind: 'correct' | 'hint' | 'wrong')
@@ -1888,10 +1943,11 @@
       $('practice-start').disabled = Object.keys(app.cards).length === 0;
     }
 
-    function startQuiz() {
+    // thenDay: 복습이 끝나면 이어서 학습할 Day (홈의 [학습 시작]에서 왔을 때)
+    function startQuiz(thenDay) {
       const items = reviewQueue().map(x => x.id);
       if (!items.length) return;
-      quiz = { mode: 'review', items, index: 0, hintUsed: false, answered: false, results: [], finished: false };
+      quiz = { mode: 'review', thenDay: thenDay || null, items, index: 0, hintUsed: false, answered: false, results: [], finished: false };
       renderReview();
       showQuestion();
     }
@@ -1920,6 +1976,7 @@
         : quiz.mode === 'week' ? `📝 ${quiz.week}주 점검`
         : quiz.mode === 'final' ? '🎓 수료 테스트'
         : quiz.mode === 'practice' ? `🔁 자유 복습 · ${where}`
+        : quiz.thenDay ? `① 오늘의 복습 (끝나면 Day ${quiz.thenDay}) · ${where}`
         : `${LANG_NAMES[s.lang]} · ${where}`;
       // 점검·수료 테스트에서는 힌트를 쓰지 않는다
       $('quiz-hint-btn').hidden = isTestMode(quiz.mode);
@@ -1959,20 +2016,35 @@
         $('quiz-input').focus();
         return;
       }
-      const right = !giveUp && isRightAnswer(input, s);
+      const m = giveUp ? { ok: false } : matchAnswer(input, s);
+      const right = m.ok;
       const kind = right ? (quiz.hintUsed ? 'hint' : 'correct') : 'wrong';
+
+      // 맞았으면 입력을 바른 형태(대문자·아포스트로피·철자)로 고쳐서 보여 준다
+      let shown = giveUp ? '(모르겠음)' : input.trim();
+      let fixNote = '';
+      if (right && shown !== m.fixed) {
+        const caps = x => (x.match(/[A-Z]/g) || []).join('');
+        const why = [caps(shown) !== caps(m.fixed) ? '대소문자' : '', m.reason]
+          .filter(Boolean).join(' · ') || '문장부호';
+        fixNote = `✏️ 자동 수정 (${why}): "${shown}" → "${m.fixed}"`;
+        shown = m.fixed;
+        $('quiz-input').value = m.fixed;
+      }
 
       const prev = rec ? snapshot(rec) : null;
       if (rec) { applyGrade(rec, kind); saveData(); }
 
       quiz.answered = true;
       quiz.results[quiz.index] = { id, kind, prev, hintUsed: quiz.hintUsed };
-      showResult(s, rec, kind, giveUp ? '(모르겠음)' : input.trim());
+      showResult(s, rec, kind, shown, fixNote, m.typo);
       speak(s.text, s.lang);
     }
 
-    function showResult(s, rec, kind, myAnswer) {
+    function showResult(s, rec, kind, myAnswer, fixNote, typo) {
       const ok = kind !== 'wrong';
+      $('quiz-fixnote').textContent = fixNote || '';
+      $('quiz-fixnote').hidden = !fixNote;
       $('quiz-ask').hidden = true;
       $('quiz-result').hidden = false;
       $('quiz-sentence').innerHTML = highlight(s.text, s.keyPhrase);
@@ -1980,7 +2052,10 @@
       $('quiz-reading').hidden = !s.reading;
 
       $('quiz-verdict-box').className = 'card ' + (ok ? 'result-ok' : 'result-bad');
-      $('quiz-verdict').textContent = ok ? (kind === 'hint' ? '⭕ 정답 (힌트 사용)' : '⭕ 정답!') : '❌ 오답';
+      $('quiz-verdict').textContent = !ok ? '❌ 오답'
+        : kind === 'hint' ? '⭕ 정답 (힌트 사용)'
+        : typo ? '⭕ 정답 (철자를 확인하세요)'
+        : '⭕ 정답!';
       $('quiz-my').textContent = myAnswer;
       $('quiz-answer').textContent = s.keyPhrase;
       $('quiz-alt').textContent = s.altAnswers.length ? '다른 정답: ' + s.altAnswers.join(' / ') : '';
@@ -2063,9 +2138,9 @@
         $('summary-close').textContent = '확인';
       } else {
         const dates = done.map(r => recordOf(r.id)).filter(Boolean).map(r => r.nextReview).sort();
-        $('summary-title').textContent = '복습 결과';
+        $('summary-title').textContent = quiz.thenDay ? '복습 완료! 👍' : '복습 결과';
         $('summary-next').textContent = dates.length ? `가장 빠른 다음 복습: ${nextDateText(dates[0])}` : '';
-        $('summary-close').textContent = '확인';
+        $('summary-close').textContent = quiz.thenDay ? `새 문장 학습하기 ▶ (Day ${quiz.thenDay})` : '확인';
       }
 
       const ul = $('summary-list');
@@ -2104,12 +2179,17 @@
         return;
       }
       const answered = quiz ? quiz.results.filter(Boolean).length : 0;
-      if (!confirm(`복습을 그만할까요? 지금까지 푼 ${answered}문제는 저장되어 있습니다.`)) return;
+      const thenDay = quiz && quiz.thenDay;
+      const msg = thenDay
+        ? `복습을 그만하고 Day ${thenDay} 새 문장으로 넘어갈까요? 푼 ${answered}문제는 저장되어 있고, 남은 복습은 복습 탭에서 할 수 있어요.`
+        : `복습을 그만할까요? 지금까지 푼 ${answered}문제는 저장되어 있습니다.`;
+      if (!confirm(msg)) return;
       if (answered) finishQuiz();
+      else if (thenDay) { quiz = null; renderReview(); openDay(thenDay); }
       else { quiz = null; renderReview(); }
     }
 
-    $('quiz-start').addEventListener('click', startQuiz);
+    $('quiz-start').addEventListener('click', () => startQuiz());
     $('quiz-check').addEventListener('click', () => checkAnswer(false));
     $('quiz-giveup').addEventListener('click', () => checkAnswer(true));
     $('quiz-hint-btn').addEventListener('click', useHint);
@@ -2122,8 +2202,10 @@
     });
     $('summary-close').addEventListener('click', () => {
       const goHome = quiz && (quiz.mode === 'day' || isTestMode(quiz.mode));
+      const thenDay = quiz && quiz.mode === 'review' ? quiz.thenDay : null;
       quiz = null;
-      if (goHome) { viewer = null; showTab('home'); }
+      if (thenDay) { renderReview(); openDay(thenDay); }  // 복습 끝 → 오늘의 새 문장
+      else if (goHome) { viewer = null; showTab('home'); }
       else renderReview();
     });
     $('quiz-input').addEventListener('keydown', e => {
