@@ -386,6 +386,7 @@
         <div class="card">
           <p class="sub" id="pt-situation" style="margin:0 0 8px"></p>
           <p class="quiz-sentence" id="pt-question" style="margin:0"></p>
+          <p class="quiz-ko" id="pt-ko" style="margin:8px 0 0"></p>
         </div>
         <div id="pt-choices"></div>
         <button class="btn-text" type="button" id="pt-dontknow">모르겠어요</button>
@@ -1128,6 +1129,8 @@
       $('pt-bar').style.width = (pt.index / pt.questions.length * 100) + '%';
       $('pt-situation').textContent = q.situation;
       $('pt-question').innerHTML = escapeHtml(q.question).replace('____', '<span class="blank">＿＿＿</span>');
+      $('pt-ko').textContent = q.ko ? `뜻: ${q.ko}` : '';
+      $('pt-ko').hidden = !q.ko;
       const box = $('pt-choices');
       box.innerHTML = '';
       q.choices.forEach((c, i) => {
@@ -1178,7 +1181,9 @@
       wrong.forEach(q => {
         const li = document.createElement('li');
         const filled = escapeHtml(q.question).replace('____', `<mark>${escapeHtml(q.choices[q.answer])}</mark>`);
-        li.innerHTML = `${filled}<br><span class="sub">${escapeHtml(q.explain)}</span>`;
+        li.innerHTML = `${filled}` +
+          (q.ko ? `<br><span class="sub">뜻: ${escapeHtml(q.ko)}</span>` : '') +
+          `<br><span class="sub">${escapeHtml(q.explain)}</span>`;
         ul.appendChild(li);
       });
       $('pr-wrong-box').hidden = wrong.length === 0;
