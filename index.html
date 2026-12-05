@@ -304,6 +304,30 @@
     .answer-grid p { margin: 0; word-break: break-word; }
     .answer-grid .ans { font-weight: 600; font-size: 18px; }
 
+    /* ===== 회화 복습 (지하철 / 음성 모드) ===== */
+    .seg { flex-wrap: nowrap; }
+    .seg .chip { flex: 1; }
+    .seg .chip span { width: 100%; justify-content: center; min-height: 48px; padding: 0 8px; }
+    .talk-ko { font-size: 24px; font-weight: 600; word-break: keep-all; }
+    .btn.mic { min-height: 96px; font-size: 20px; border-radius: 22px; }
+    .btn.mic.listening { background: var(--danger); }
+    .rate-btns .btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 0 18px;
+      background: var(--card);
+      border: 2px solid var(--line);
+      color: var(--text);
+      text-align: left;
+    }
+    .rate-btns .btn small { font-size: 14px; font-weight: 400; color: var(--sub); }
+    .rate-btns .rate-again { border-color: var(--danger); color: var(--danger); }
+    .rate-btns .rate-hard { border-color: #d97706; color: #b45309; }
+    .rate-btns .rate-good { border-color: var(--ok); color: var(--ok); }
+    @media (prefers-color-scheme: dark) { .rate-btns .rate-hard { color: #fbbf24; } }
+
     .summary-score { font-size: 34px; font-weight: 700; margin: 4px 0; }
     .summary-list { list-style: none; padding: 0; margin: 12px 0 0; }
     .summary-list li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
@@ -520,6 +544,12 @@
 
     <!-- ================= 복습 (간격 반복 퀴즈) ================= -->
     <section id="screen-review" class="screen">
+      <!-- 복습 방식: 지하철 모드 / 음성 모드 (마지막 선택을 기억) -->
+      <div id="rv-style-box">
+        <div class="chips seg" id="rv-style"></div>
+        <p class="sub" id="rv-style-desc" style="margin:6px 0 12px"></p>
+      </div>
+
       <!-- 시작 화면 -->
       <div id="review-start">
         <h1>복습</h1>
@@ -581,6 +611,43 @@
           <div class="nav-row">
             <button class="btn secondary speak" type="button" id="quiz-speak" aria-label="듣기">🔊</button>
             <button class="btn" type="button" id="quiz-next">다음 ▶</button>
+          </div>
+        </div>
+
+        <!-- ===== 회화 복습 (지하철 모드 / 음성 모드) ===== -->
+        <div id="talk-ask" hidden>
+          <button class="btn-text" type="button" id="talk-hint">💡 핵심 표현 힌트</button>
+          <p class="quiz-hint" id="talk-hint-text" style="text-align:center" hidden></p>
+          <!-- 지하철 모드: 머릿속으로 말해 보고 정답 확인 -->
+          <button class="btn" type="button" id="talk-reveal">정답 확인</button>
+          <!-- 음성 모드: 소리 내어 말하면 채점 -->
+          <button class="btn mic" type="button" id="talk-mic">🎙️ 누르고 영어로 말하기</button>
+          <p class="sub" id="talk-status" style="text-align:center"></p>
+        </div>
+
+        <div id="talk-answer" hidden>
+          <div class="card" id="talk-answer-card">
+            <p class="verdict" id="talk-verdict" hidden></p>
+            <p class="sub" id="talk-heard" style="margin:0 0 8px" hidden></p>
+            <p class="fc-text" id="talk-text" style="text-align:left"></p>
+            <p class="fl-reading" id="talk-reading" hidden></p>
+            <p class="fl-tip" id="talk-tip" hidden></p>
+            <div class="row" style="margin-top:12px">
+              <button class="btn-small" type="button" id="talk-listen">🔊 듣기</button>
+              <button class="btn-small" type="button" id="talk-slow">🐢 0.8x</button>
+            </div>
+            <p class="sub" id="talk-next-date" style="margin:10px 0 0" hidden></p>
+          </div>
+          <!-- 스스로 평가 (지하철 모드, 또는 음성 인식이 안 될 때) -->
+          <div class="rate-btns" id="talk-rate">
+            <button class="btn rate-again" type="button" data-kind="wrong">안 떠올랐어요<small id="rate-again-sub">내일 다시</small></button>
+            <button class="btn rate-hard" type="button" data-kind="hint">버벅거렸어요<small id="rate-hard-sub">내일 다시</small></button>
+            <button class="btn rate-good" type="button" data-kind="correct">바로 말했어요<small id="rate-good-sub"></small></button>
+          </div>
+          <!-- 음성 채점 뒤 -->
+          <div id="talk-after-voice" hidden>
+            <button class="btn secondary" type="button" id="talk-override" hidden>맞은 걸로 하기 (인식 오류였어요)</button>
+            <button class="btn" type="button" id="talk-next">다음 ▶</button>
           </div>
         </div>
       </div>
@@ -677,6 +744,7 @@
     const LEVEL_NAMES = { beginner: '초급', intermediate: '중급', advanced: '고급' };
     const DAYS_PER_LEVEL = 20;
     const INTERVALS = [1, 3, 7, 14, 30, 60]; // 간격 반복 (일)
+    const DAILY_REVIEW_LIMIT = 5;            // 복습은 한 번에 최대 5개 (남은 건 복습 탭에서 이어서)
     const VOICE_SAMPLES = {
       en: 'Thank you for your time today.',
       zh: '今天感谢您抽出时间。',
@@ -754,7 +822,8 @@
     function defaultData() {
       return {
         version: 2,
-        settings: { voices: { en: '', zh: '', ja: '', ko: '' }, rate: 1.0 },
+        // reviewStyle: 복습 방식 'subway'(지하철 모드) | 'voice'(음성 모드)
+        settings: { voices: { en: '', zh: '', ja: '', ko: '' }, rate: 1.0, reviewStyle: 'subway' },
         profile: null,   // 처음 실행이면 null → 온보딩
         courses: {},     // 과정별 진도
         cards: {},       // 배운 문장의 간격 반복 기록 (문장 id → 기록)
@@ -770,7 +839,11 @@
         Object.keys(voices).forEach(l => { if (typeof s.voices[l] === 'string') voices[l] = s.voices[l]; });
       }
       const rate = Number(s.rate);
-      return { voices, rate: rate >= 0.5 && rate <= 2 ? rate : base.rate };
+      return {
+        voices,
+        rate: rate >= 0.5 && rate <= 2 ? rate : base.rate,
+        reviewStyle: s.reviewStyle === 'voice' ? 'voice' : 'subway' // 예전 데이터엔 없으므로 기본 지하철 모드
+      };
     }
 
     function cleanProfile(p) {
@@ -1055,8 +1128,14 @@
           return ea - eb || a.name.localeCompare(b.name);
         });
     }
+    // ---------------------------------------------------------
+    // 음성 어댑터 — 음성 출력·음성 인식은 이 두 함수만 화면 로직에서 부른다.
+    // 나중에 Capacitor 등으로 APK를 만들 때는 이 부분만 네이티브 플러그인으로 바꾸면 된다.
+    //   speakText(text, rate, lang)        → Promise (다 읽으면 끝남)
+    //   startListening(onResult, onError)  → 멈추는 함수를 돌려줌
+    // ---------------------------------------------------------
     const speakingNow = []; // 일부 브라우저에서 끝 신호가 사라지는 문제를 막으려고 잡아 둔다
-    function speakAsync(text, lang) {
+    function speakText(text, rate, lang = 'en') {
       return new Promise(resolve => {
         if (!hasSpeech || !text) { resolve(); return; }
         const u = new SpeechSynthesisUtterance(text);
@@ -1064,7 +1143,7 @@
         const name = app.settings.voices[lang];
         const voice = name && getVoices().find(v => v.name === name);
         if (voice) u.voice = voice;
-        u.rate = app.settings.rate || 1;
+        u.rate = rate || 1;
         let done = false;
         let timer = null;
         const finish = () => {
@@ -1082,9 +1161,42 @@
         speechSynthesis.speak(u);
       });
     }
+    function stopSpeaking() {
+      if (hasSpeech) speechSynthesis.cancel();
+    }
+
+    // 음성 인식 (브라우저 SpeechRecognition). Chrome은 인식에 인터넷이 필요하다.
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    function canListen() { return !!SpeechRec; }
+    // onResult(들린 문장 후보 배열), onError(오류 코드). 둘 중 하나만 한 번 불린다.
+    function startListening(onResult, onError, lang = 'en-US') {
+      let done = false;
+      const finish = (fn, arg) => { if (!done) { done = true; fn(arg); } };
+      if (!SpeechRec) { finish(onError, 'unsupported'); return () => {}; }
+      if (!navigator.onLine) { finish(onError, 'offline'); return () => {}; }
+      let rec;
+      try { rec = new SpeechRec(); } catch (e) { finish(onError, 'unsupported'); return () => {}; }
+      rec.lang = lang;
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.maxAlternatives = 3;
+      rec.onresult = e => {
+        const alts = [...e.results[0]].map(a => a.transcript).filter(Boolean);
+        if (alts.length) finish(onResult, alts); else finish(onError, 'no-speech');
+      };
+      rec.onerror = e => finish(onError, (e && e.error) || 'error');
+      rec.onend = () => finish(onError, 'no-speech'); // 결과 없이 끝난 경우
+      try { rec.start(); } catch (e) { finish(onError, 'start-failed'); }
+      return () => { done = true; try { rec.abort(); } catch (e) { /* 이미 끝남 */ } };
+    }
+
+    // 예전 이름 유지 (라디오·카드에서 사용): 설정의 재생 속도로 읽기
+    function speakAsync(text, lang) {
+      return speakText(text, app.settings.rate, lang);
+    }
     function speak(text, lang) {
       if (!hasSpeech) return Promise.resolve();
-      speechSynthesis.cancel();
+      stopSpeaking();
       return speakAsync(text, lang);
     }
     function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -1284,13 +1396,16 @@
       $('home-bar').style.width = (doneCount / DAYS_PER_LEVEL * 100) + '%';
       $('home-progress-msg').textContent = `${doneCount}일 완료 · ${cs.startedAt} 시작`;
 
-      // ① 복습
-      const due = reviewQueue().length;
-      $('home-review-title').textContent = due ? '① 복습' : '① 복습 ✅';
-      $('home-review-msg').textContent = due
-        ? `오늘 복습할 문장이 ${due}개 있습니다. ② 학습 시작을 누르면 복습부터 자동으로 진행돼요.`
-        : '오늘 복습할 문장이 없습니다.';
-      $('home-go-review').hidden = due === 0;
+      // ① 복습 (한 번에 최대 DAILY_REVIEW_LIMIT개)
+      const dueAll = reviewQueue().length;
+      const due = Math.min(dueAll, DAILY_REVIEW_LIMIT);
+      $('home-review-title').textContent = dueAll ? '① 복습' : '① 복습 ✅';
+      $('home-review-msg').textContent = !dueAll ? '오늘 복습할 문장이 없습니다.'
+        : dueAll > DAILY_REVIEW_LIMIT
+          ? `복습할 문장이 ${dueAll}개 있어요. 학습 시작 때는 오래된 ${DAILY_REVIEW_LIMIT}개만 하고, 나머지는 복습 탭에서 원할 때 이어서 해요.`
+          : `오늘 복습할 문장이 ${dueAll}개 있습니다. ② 학습 시작을 누르면 복습부터 자동으로 진행돼요.`;
+      $('home-go-review').hidden = dueAll === 0;
+      $('home-go-review').textContent = `복습 시작 (${due}개)`;
 
       // ② 오늘의 새 문장
       const noContent = days.length === 0;
@@ -1329,7 +1444,7 @@
         $('home-today-title').textContent = '② 오늘의 새 문장';
         $('home-today-topic').textContent = `Day ${d.day} · ${d.title}`;
         $('home-today-sub').textContent = due
-          ? `복습 ${due}개(빈칸 채우기) → 카드로 5문장 익히기 → 확인 퀴즈 5문제`
+          ? `복습 ${due}개(말하기) → 카드로 5문장 익히기 → 확인 퀴즈 5문제`
           : '카드로 5문장 익히기 → 확인 퀴즈 5문제';
         $('home-go-today').hidden = false;
         $('home-go-today').textContent = due ? `학습 시작 (복습 ${due}개부터)` : '학습 시작';
@@ -1393,7 +1508,7 @@
       startSession(next);
     });
 
-    // 하루 세션: 복습할 문장이 있으면 복습(빈칸 채우기)부터 → 끝나면 Day 카드 학습
+    // 하루 세션: 복습할 문장이 있으면 복습(최대 DAILY_REVIEW_LIMIT개)부터 → 끝나면 Day 카드 학습
     function startSession(day) {
       if (quiz && !quiz.finished) {
         // 하던 퀴즈가 있으면 그것부터 이어서
@@ -1401,7 +1516,7 @@
         showTab('review');
         return;
       }
-      const due = reviewQueue().length;
+      const due = Math.min(reviewQueue().length, DAILY_REVIEW_LIMIT);
       if (!due) { openDay(day); return; }
       showTab('review');
       startQuiz(day);
@@ -1951,14 +2066,19 @@
       $('review-start').hidden = !!quiz;
       $('quiz').hidden = !(quiz && !quiz.finished);
       $('quiz-summary').hidden = !(quiz && quiz.finished);
+      // 복습 방식 토글: 시작 화면과 간격 반복 복습 중에만 보인다
+      $('rv-style-box').hidden = !(!quiz || (quiz.mode === 'review' && !quiz.finished));
+      renderStyleToggle();
       if (quiz) return;
 
       const due = reviewQueue();
+      const n = Math.min(due.length, DAILY_REVIEW_LIMIT);
       $('rv-count').textContent = due.length;
       $('quiz-start').disabled = due.length === 0;
+      $('quiz-start').textContent = due.length ? `남은 복습 ${due.length}개 (${n}개 더 하기)` : '복습 시작';
       let msg;
       if (due.length) {
-        msg = `오래된 순서로 ${due.length}문제가 나옵니다.`;
+        msg = `오래된 순서로 한 번에 ${DAILY_REVIEW_LIMIT}개씩 나옵니다.`;
       } else {
         const upcoming = [
           ...Object.values(app.cards).map(r => r.nextReview),
@@ -1980,7 +2100,7 @@
 
     // thenDay: 복습이 끝나면 이어서 학습할 Day (홈의 [학습 시작]에서 왔을 때)
     function startQuiz(thenDay) {
-      const items = reviewQueue().map(x => x.id);
+      const items = reviewQueue().slice(0, DAILY_REVIEW_LIMIT).map(x => x.id); // 오래된 순 최대 5개
       if (!items.length) return;
       quiz = { mode: 'review', thenDay: thenDay || null, items, index: 0, hintUsed: false, answered: false, results: [], finished: false };
       renderReview();
@@ -1996,12 +2116,24 @@
     const firstChar = s => Array.from(s.keyPhrase)[0] || '';
 
     function showQuestion() {
+      stopTalk();
       while (quiz.index < quiz.items.length && !findSentence(quiz.items[quiz.index])) quiz.index++;
       if (quiz.index >= quiz.items.length) { finishQuiz(); return; }
 
       const s = findSentence(quiz.items[quiz.index]);
       quiz.hintUsed = false;
       quiz.answered = false;
+
+      // 간격 반복 복습은 회화 방식(지하철/음성), 나머지 퀴즈는 타이핑 방식
+      const talk = quiz.mode === 'review';
+      $('quiz-sentence').hidden = talk;
+      $('quiz-ko').classList.toggle('talk-ko', talk);
+      $('talk-ask').hidden = !talk;
+      $('talk-answer').hidden = true;
+      if (talk) {
+        $('quiz-ask').hidden = true;
+        $('quiz-result').hidden = true;
+      }
 
       $('quiz-progress').textContent = `${quiz.index + 1} / ${quiz.items.length}`;
       $('quiz-bar').style.width = (quiz.index / quiz.items.length * 100) + '%';
@@ -2018,6 +2150,8 @@
       $('quiz-sentence').innerHTML = blankHtml(s, '');
       $('quiz-reading').hidden = true;
       $('quiz-ko').textContent = s.ko;
+      window.scrollTo(0, 0);
+      if (talk) { showTalkQuestion(s); return; }
 
       $('quiz-ask').hidden = false;
       $('quiz-result').hidden = true;
@@ -2126,6 +2260,7 @@
     }
 
     function finishQuiz() {
+      stopTalk();
       if (hasSpeech) speechSynthesis.cancel();
       quiz.finished = true;
       const done = quiz.results.filter(Boolean);
@@ -2173,8 +2308,12 @@
         $('summary-close').textContent = '확인';
       } else {
         const dates = done.map(r => recordOf(r.id)).filter(Boolean).map(r => r.nextReview).sort();
+        const left = reviewQueue().length;
         $('summary-title').textContent = quiz.thenDay ? '복습 완료! 👍' : '복습 결과';
-        $('summary-next').textContent = dates.length ? `가장 빠른 다음 복습: ${nextDateText(dates[0])}` : '';
+        $('summary-next').textContent = [
+          dates.length ? `가장 빠른 다음 복습: ${nextDateText(dates[0])}` : '',
+          left ? `남은 복습 ${left}개는 복습 탭에서 원할 때 이어서 할 수 있어요.` : ''
+        ].filter(Boolean).join(' ');
         $('summary-close').textContent = quiz.thenDay ? `새 문장 학습하기 ▶ (Day ${quiz.thenDay})` : '확인';
       }
 
@@ -2185,7 +2324,8 @@
         const s = findSentence(r.id);
         const rec = showDates ? recordOf(r.id) : null;
         if (!s) return;
-        const mark = r.kind === 'correct' ? '⭕' : r.kind === 'hint' ? '💡' : '❌';
+        // ⭕ 바로 맞힘 / 🟡 힌트·버벅거림 / ❌ 틀림
+        const mark = r.kind === 'correct' ? '⭕' : r.kind === 'hint' ? '🟡' : '❌';
         const li = document.createElement('li');
         li.innerHTML = `${mark} ${highlight(s.text, s.keyPhrase)}` +
           (rec ? `<br><span class="sub">다음 복습: ${escapeHtml(nextDateText(rec.nextReview))}</span>` : '');
@@ -2196,6 +2336,7 @@
     }
 
     function quitQuiz() {
+      stopTalk();
       if (quiz && quiz.mode === 'day') {
         if (!confirm('확인 퀴즈를 그만할까요? 5문제를 다 풀어야 Day가 완료됩니다.')) return;
         const day = quiz.day;
@@ -2249,6 +2390,229 @@
         e.preventDefault();
         checkAnswer(false);
       }
+    });
+
+    // =========================================================
+    // 8-2. 회화 복습: 🚇 지하철 모드 / 🎙️ 음성 모드 (간격 반복 복습에만 적용)
+    // =========================================================
+    const REVIEW_STYLES = [
+      { value: 'subway', label: '🚇 지하철 모드' },
+      { value: 'voice', label: '🎙️ 음성 모드' }
+    ];
+    const STYLE_DESC = {
+      subway: '조용히 뜻을 보고 머릿속으로 영어를 떠올린 뒤 [정답 확인]. 소리는 [듣기]를 누를 때만 나요.',
+      voice: '뜻을 보고 영어로 소리 내어 말하면 자동으로 채점해요. 인터넷과 마이크 권한이 필요하고, 말한 음성은 브라우저의 음성 인식 서비스로 전송돼요.'
+    };
+    const LISTEN_ERRORS = {
+      unsupported: '이 브라우저는 음성 인식을 지원하지 않아요.',
+      offline: '인터넷 연결이 없어 음성 인식을 쓸 수 없어요.',
+      network: '인터넷 연결이 불안정해 음성 인식에 실패했어요.',
+      'not-allowed': '마이크 권한이 꺼져 있어요.',
+      'service-not-allowed': '마이크 권한이 꺼져 있어요.',
+      'audio-capture': '마이크를 찾을 수 없어요.',
+      'no-speech': '목소리가 들리지 않았어요.',
+      default: '음성 인식에 실패했어요.'
+    };
+    let stopListeningFn = null;
+
+    function renderStyleToggle() {
+      buildChips('rv-style', REVIEW_STYLES, 'radio', 'rv-style', [app.settings.reviewStyle]);
+      let desc = STYLE_DESC[app.settings.reviewStyle];
+      if (app.settings.reviewStyle === 'voice' && !canListen()) {
+        desc += ' 이 브라우저는 음성 인식을 지원하지 않아 평가 버튼으로 진행돼요.';
+      }
+      $('rv-style-desc').textContent = desc;
+    }
+    $('rv-style').addEventListener('change', () => {
+      app.settings.reviewStyle = checkedValues('rv-style')[0] === 'voice' ? 'voice' : 'subway';
+      saveData(); // 마지막 선택을 기억
+      renderStyleToggle();
+      // 아직 답하지 않은 복습 문제는 새 방식으로 다시 보여 준다
+      if (quiz && quiz.mode === 'review' && !quiz.finished && !quiz.answered) {
+        showTalkQuestion(findSentence(quiz.items[quiz.index]));
+      }
+    });
+
+    const currentTalk = () => (quiz ? findSentence(quiz.items[quiz.index]) : null);
+
+    function setMic(on) {
+      $('talk-mic').classList.toggle('listening', on);
+      $('talk-mic').textContent = on ? '🎙️ 듣는 중… 영어로 말해 보세요' : '🎙️ 누르고 영어로 말하기';
+    }
+    function stopTalk() {
+      if (stopListeningFn) { stopListeningFn(); stopListeningFn = null; }
+      setMic(false);
+    }
+
+    // 문제 화면: 한국어 뜻만 보여 준다
+    function showTalkQuestion(s) {
+      stopTalk();
+      const voice = app.settings.reviewStyle === 'voice' && canListen();
+      $('quiz-ask').hidden = true;
+      $('quiz-result').hidden = true;
+      $('talk-ask').hidden = false;
+      $('talk-answer').hidden = true;
+      $('talk-hint').hidden = false;
+      $('talk-hint-text').hidden = true;
+      $('talk-reveal').hidden = voice;
+      $('talk-mic').hidden = !voice;
+      $('talk-status').textContent =
+        voice ? '버튼을 누르고 영어 문장을 말해 보세요. 말이 끝나면 자동으로 멈춰요.'
+        : app.settings.reviewStyle === 'voice' ? '이 브라우저는 음성 인식을 지원하지 않아요. 머릿속으로 말해 본 뒤 직접 평가해 주세요.'
+        : '머릿속으로(또는 작게) 영어 문장을 말해 본 뒤 정답을 확인하세요.';
+    }
+
+    // 정답 카드: 전체 문장(핵심 표현 강조) + 팁 + 듣기 버튼
+    function showTalkAnswer(s) {
+      $('talk-ask').hidden = true;
+      $('talk-answer').hidden = false;
+      $('talk-answer-card').className = 'card';
+      $('talk-text').innerHTML = highlight(s.text, s.keyPhrase);
+      $('talk-reading').textContent = s.reading || '';
+      $('talk-reading').hidden = !s.reading;
+      $('talk-tip').textContent = s.tip ? '💡 ' + s.tip : '';
+      $('talk-tip').hidden = !s.tip;
+      $('talk-verdict').hidden = true;
+      $('talk-heard').hidden = true;
+      $('talk-next-date').hidden = true;
+    }
+
+    // 지하철 모드(또는 음성 인식 실패): 정답을 보여 주고 스스로 평가
+    function revealForRating(note) {
+      const s = currentTalk();
+      if (!s) return;
+      showTalkAnswer(s);
+      if (note) { $('talk-heard').textContent = note; $('talk-heard').hidden = false; }
+      const rec = recordOf(quiz.items[quiz.index]);
+      const nextStage = rec ? Math.min(rec.stage + 1, 5) : 1;
+      $('rate-good-sub').textContent = quiz.hintUsed ? '힌트 사용 · 내일 다시' : `${INTERVALS[nextStage]}일 뒤`;
+      $('talk-rate').hidden = false;
+      $('talk-after-voice').hidden = true;
+    }
+
+    // 간격 반복 기록에 반영 (kind: 'correct' | 'hint' | 'wrong')
+    function gradeTalk(kind) {
+      const id = quiz.items[quiz.index];
+      const rec = recordOf(id);
+      const prev = rec ? snapshot(rec) : null;
+      if (rec) { applyGrade(rec, kind); saveData(); }
+      quiz.results[quiz.index] = { id, kind, prev, hintUsed: quiz.hintUsed };
+      quiz.answered = true;
+      return rec;
+    }
+
+    $('talk-hint').addEventListener('click', () => {
+      const s = currentTalk();
+      if (!s || quiz.answered) return;
+      quiz.hintUsed = true;
+      $('talk-hint-text').textContent = `💡 핵심 표현: ${s.keyPhrase}`;
+      $('talk-hint-text').hidden = false;
+      $('talk-hint').hidden = true;
+    });
+    $('talk-reveal').addEventListener('click', () => {
+      if (quiz && !quiz.answered) revealForRating('');
+    });
+
+    // 평가 버튼 3개: 안 떠올랐어요(stage 0, 내일) / 버벅거렸어요(stage 유지, 내일) / 바로 말했어요(stage + 1)
+    $('talk-rate').addEventListener('click', e => {
+      const b = e.target.closest('button[data-kind]');
+      if (!b || !quiz || quiz.answered) return;
+      let kind = b.dataset.kind;
+      if (kind === 'correct' && quiz.hintUsed) kind = 'hint'; // 힌트를 봤으면 stage는 그대로
+      const rec = gradeTalk(kind);
+      stopSpeaking();
+      if (rec) toast(`다음 복습: ${nextDateText(rec.nextReview)}`);
+      nextQuestion();
+    });
+
+    // --- 음성 모드: 말하기 → 채점 → 정답 음성 자동 재생 ---
+    // 말한 문장 안에 핵심 표현(또는 다른 정답)이 들어 있으면 정답
+    function spokenKey(x) {
+      return looseKey(x).replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function spokenMatch(alts, s) {
+      const answers = [s.keyPhrase, ...(s.altAnswers || [])].map(spokenKey).filter(Boolean);
+      for (const t of alts) {
+        const said = ` ${spokenKey(t)} `;
+        if (answers.some(a => said.includes(` ${a} `))) return { ok: true, heard: t };
+      }
+      for (const t of alts) if (matchAnswer(t, s).ok) return { ok: true, heard: t }; // 핵심 표현만 말한 경우
+      return { ok: false, heard: alts[0] || '' };
+    }
+
+    function showVoiceVerdict(kind, rec) {
+      const ok = kind !== 'wrong';
+      $('talk-answer-card').className = 'card ' + (ok ? 'result-ok' : 'result-bad');
+      $('talk-verdict').textContent = !ok ? '❌ 핵심 표현이 들리지 않았어요'
+        : kind === 'hint' ? '⭕ 정답 (힌트 사용)' : '⭕ 정답!';
+      $('talk-verdict').hidden = false;
+      $('talk-next-date').textContent = rec ? '다음 복습: ' + nextDateText(rec.nextReview) : '';
+      $('talk-next-date').hidden = !rec;
+    }
+
+    function onSpoken(alts) {
+      const s = currentTalk();
+      const m = spokenMatch(alts, s);
+      const kind = m.ok ? (quiz.hintUsed ? 'hint' : 'correct') : 'wrong';
+      const rec = gradeTalk(kind);
+      showTalkAnswer(s);
+      showVoiceVerdict(kind, rec);
+      $('talk-heard').textContent = `🎙️ 내가 말한 것: "${m.heard}"`;
+      $('talk-heard').hidden = false;
+      $('talk-rate').hidden = true;
+      $('talk-after-voice').hidden = false;
+      $('talk-override').hidden = m.ok;
+      $('talk-next').textContent = quiz.index + 1 >= quiz.items.length ? '결과 보기 ▶' : '다음 ▶';
+      stopSpeaking();
+      speakText(s.text, app.settings.rate, s.lang); // 정답 문장을 영어 음성으로 자동 재생
+    }
+
+    $('talk-mic').addEventListener('click', () => {
+      if (!quiz || quiz.answered) return;
+      if (stopListeningFn) { stopTalk(); $('talk-status').textContent = '취소했어요. 다시 눌러 말해 보세요.'; return; }
+      stopSpeaking(); // 스피커 소리가 마이크에 들어가지 않게
+      setMic(true);
+      $('talk-status').textContent = '듣고 있어요…';
+      const token = quiz.index;
+      let called = false;
+      const fn = startListening(alts => {
+        called = true;
+        stopListeningFn = null;
+        setMic(false);
+        if (!quiz || quiz.answered || quiz.index !== token) return;
+        onSpoken(alts);
+      }, code => {
+        called = true;
+        stopListeningFn = null;
+        setMic(false);
+        if (!quiz || quiz.answered || quiz.index !== token) return;
+        // 인식 실패: 멈추지 않고 지하철 모드 평가 버튼으로 넘어간다
+        revealForRating(`🎙️ ${LISTEN_ERRORS[code] || LISTEN_ERRORS.default} 직접 평가해 주세요.`);
+      });
+      stopListeningFn = called ? null : fn;
+    });
+
+    $('talk-override').addEventListener('click', () => {
+      const r = quiz && quiz.results[quiz.index];
+      if (!r || r.kind !== 'wrong') return;
+      const rec = recordOf(r.id);
+      r.kind = r.hintUsed ? 'hint' : 'correct';
+      if (rec && r.prev) {
+        Object.assign(rec, r.prev);
+        applyGrade(rec, r.kind);
+        saveData();
+      }
+      showVoiceVerdict(r.kind, rec);
+      $('talk-override').hidden = true;
+    });
+    $('talk-next').addEventListener('click', () => { stopSpeaking(); nextQuestion(); });
+    $('talk-listen').addEventListener('click', () => {
+      const s = currentTalk();
+      if (s) { stopSpeaking(); speakText(s.text, app.settings.rate, s.lang); }
+    });
+    $('talk-slow').addEventListener('click', () => {
+      const s = currentTalk();
+      if (s) { stopSpeaking(); speakText(s.text, 0.8, s.lang); }
     });
 
     // =========================================================
@@ -2433,6 +2797,7 @@
       if (!app.profile) { renderWelcome(); return; }
       if (!TABS.includes(name)) name = 'home';
       if (name !== 'course') stopRadio(); // 다른 탭으로 가면 라디오를 멈춘다
+      if (name !== 'review') stopTalk();  // 음성 인식도 멈춘다
       document.querySelectorAll('.screen').forEach(s => {
         s.classList.toggle('active', s.id === 'screen-' + name);
       });
